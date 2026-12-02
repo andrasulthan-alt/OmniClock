@@ -15,7 +15,7 @@
 
 ---
 
-> **New in 2.0.0: OmniClock is rewritten in Rust.** Same look, and your alarms move over when you update from 1.x. Made for Android 12 and newer. After updating, add the home-screen widgets again.
+> **New in 2.1.0: closer to Nothing OS.** Dot-matrix page titles, a plain bottom bar, and red kept for the main button, running timers and alarms that are on. Three rarely used settings are gone. Coming from 1.x? Your alarms move over; add the home-screen widgets again after updating.
 
 <p align="center">
   <img src="docs/screenshots/alarm.png" width="19%" alt="Alarms" />
