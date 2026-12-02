@@ -29,14 +29,15 @@ component Header inherits Rectangle {
     in property <string> title;
     in property <bool> show-settings: true;
     callback settings();
-    height: 64px;
+    height: 84px;
     HorizontalLayout {
-        padding-left: 22px;
+        padding-left: 20px;
         padding-right: 10px;
         alignment: space-between;
         Text {
             text: root.title;
-            font-size: 26px;
+            font-family: Look.dots;
+            font-size: 38px;
             color: Look.on;
             vertical-alignment: center;
         }
@@ -51,8 +52,7 @@ component Header inherits Rectangle {
 
 component SubPageHeader inherits Rectangle {
     in property <string> title;
-    in property <string> action-icon;
-    in property <string> action-label;
+    in property <string> action-text;
     callback back();
     callback action();
     height: 64px;
@@ -73,12 +73,11 @@ component SubPageHeader inherits Rectangle {
             vertical-alignment: center;
             horizontal-stretch: 1;
         }
-        if root.action-icon != "": IconButton {
+        if root.action-text != "": TextButton {
             y: (parent.height - self.height) / 2;
-            icon: root.action-icon;
-            kind: "red";
-            size: 44px;
-            label: root.action-label;
+            kind: "solid";
+            h: 40px;
+            text: root.action-text;
             clicked => { root.action(); }
         }
     }
@@ -93,28 +92,32 @@ component NavItem inherits Rectangle {
     accessible-label: root.text;
     VerticalLayout {
         alignment: start;
-        spacing: 4px;
-        padding-top: 10px;
+        spacing: 5px;
+        padding-top: 12px;
         HorizontalLayout {
             alignment: center;
-            Rectangle {
-                width: 60px;
-                height: 32px;
-                border-radius: 16px;
-                background: root.active ? Look.red-soft : transparent;
-                Icon {
-                    name: root.icon;
-                    size: 22px;
-                    tint: root.active ? Look.red : Look.on;
-                }
+            Icon {
+                name: root.icon;
+                size: 22px;
+                tint: root.active ? Look.on : Look.faint;
             }
         }
         Text {
             text: root.text;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 600;
-            color: root.active ? Look.red : Look.on;
+            letter-spacing: 0.5px;
+            color: root.active ? Look.on : Look.faint;
             horizontal-alignment: center;
+        }
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 4px;
+                height: 4px;
+                border-radius: 2px;
+                background: root.active ? Look.red : transparent;
+            }
         }
     }
     TouchArea { clicked => { root.clicked(); } }
@@ -296,10 +299,10 @@ component SettingRow inherits Rectangle {
 }
 
 component SectionTitle inherits Text {
-    font-size: 13px;
-    font-weight: 700;
-    color: Look.red;
-    letter-spacing: 1px;
+    font-size: 12px;
+    font-weight: 600;
+    color: Look.sub;
+    letter-spacing: 1.5px;
 }
 
 component Field inherits Rectangle {
@@ -311,8 +314,8 @@ component Field inherits Rectangle {
     height: 52px;
     border-radius: 16px;
     background: Look.surface;
-    border-width: input.has-focus ? 2px : 0;
-    border-color: Look.red;
+    border-width: input.has-focus ? 1.5px : 0;
+    border-color: Look.sub;
     public function focus-it() { input.focus(); }
     if input.text == "": Text {
         x: 18px;
@@ -345,7 +348,7 @@ component Key inherits Rectangle {
     width: 76px;
     height: 76px;
     border-radius: 38px;
-    background: root.soft ? Look.red-soft : Look.high;
+    background: root.soft ? transparent : Look.surface;
     accessible-role: button;
     accessible-label: root.label != "" ? root.label : root.text;
     states [
@@ -354,9 +357,9 @@ component Key inherits Rectangle {
     if root.icon == "": Text {
         text: root.text;
         font-size: 30px;
-        color: root.soft ? Look.red-text : Look.on;
+        color: root.soft ? Look.sub : Look.on;
     }
-    if root.icon != "": Icon { name: root.icon; size: 28px; tint: Look.red-text; }
+    if root.icon != "": Icon { name: root.icon; size: 28px; tint: Look.sub; }
     ta := TouchArea { clicked => { root.clicked(); } }
 }
 
@@ -370,7 +373,7 @@ export component AppWindow inherits Window {
     // Which screen: 0 alarm, 1 clock, 2 timer, 3 stopwatch.
     in-out property <int> tab: 1;
     in property <bool> is24: true;
-    in property <string> version: "2.0.0";
+    in property <string> version;
 
     // Clock
     in property <string> now-time: "13:03";
@@ -437,14 +440,8 @@ export component AppWindow inherits Window {
     in-out property <bool> settings-open;
     in property <int> set-theme; // 0 system, 1 dark, 2 light
     in property <int> set-snooze: 10;
-    in property <int> set-silence: 10;
-    in property <bool> set-vibrate: true;
-    in property <int> set-crescendo;
     callback set-theme-to(int);
     callback set-snooze-to(int);
-    callback set-silence-to(int);
-    callback set-vibrate-to(bool);
-    callback set-crescendo-to(int);
     callback open-url(string);
 
     // Ringing
@@ -494,7 +491,7 @@ export component AppWindow inherits Window {
                     // Alarm
                     if root.tab == 0: Rectangle {
                         VerticalLayout {
-                            Header { title: "Alarm"; settings => { root.settings-open = true; } }
+                            Header { title: "ALARM"; settings => { root.settings-open = true; } }
                             if root.alarms.length == 0: VerticalLayout {
                                 alignment: center;
                                 vertical-stretch: 1;
@@ -533,7 +530,7 @@ export component AppWindow inherits Window {
                     // Clock
                     if root.tab == 1: Rectangle {
                         VerticalLayout {
-                            Header { title: "Clock"; settings => { root.settings-open = true; } }
+                            Header { title: "CLOCK"; settings => { root.settings-open = true; } }
                             Flickable {
                                 vertical-stretch: 1;
                                 content-height: clock-list.preferred-height;
@@ -607,7 +604,7 @@ export component AppWindow inherits Window {
                     // Timer
                     if root.tab == 2: Rectangle {
                         VerticalLayout {
-                            Header { title: "Timer"; settings => { root.settings-open = true; } }
+                            Header { title: "TIMER"; settings => { root.settings-open = true; } }
                             if root.timer-state == 0: VerticalLayout {
                                 vertical-stretch: 1;
                                 alignment: start;
@@ -706,7 +703,7 @@ export component AppWindow inherits Window {
                     // Stopwatch
                     if root.tab == 3: Rectangle {
                         VerticalLayout {
-                            Header { title: "Stopwatch"; settings => { root.settings-open = true; } }
+                            Header { title: "STOPWATCH"; settings => { root.settings-open = true; } }
                             VerticalLayout {
                                 vertical-stretch: 1;
                                 alignment: start;
@@ -792,7 +789,6 @@ export component AppWindow inherits Window {
                 Rectangle {
                     height: 78px + root.bottom-inset;
                     background: Look.bg;
-                    Rectangle { y: 0; height: 1px; background: Look.line; }
                     HorizontalLayout {
                         padding-bottom: root.bottom-inset;
                         NavItem { icon: "alarm"; text: "Alarm"; active: root.tab == 0; clicked => { root.tab = 0; } }
@@ -811,8 +807,7 @@ export component AppWindow inherits Window {
                 padding-top: root.top-inset;
                 SubPageHeader {
                     title: root.edit-id == 0 ? "New alarm" : "Edit alarm";
-                    action-icon: "check";
-                    action-label: "Save";
+                    action-text: "Save";
                     back => { root.editor-open = false; }
                     action => { root.edit-save(); }
                 }
@@ -889,7 +884,7 @@ export component AppWindow inherits Window {
                                 horizontal-stretch: 1;
                                 max-width: 46px;
                                 border-radius: self.width / 2;
-                                background: self.on ? Look.red : Look.high;
+                                background: self.on ? Look.on : Look.surface;
                                 accessible-role: checkbox;
                                 accessible-checked: self.on;
                                 accessible-label: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][i];
@@ -897,7 +892,7 @@ export component AppWindow inherits Window {
                                     text: d;
                                     font-size: 15px;
                                     font-weight: 700;
-                                    color: parent.on ? Look.on-red : Look.on;
+                                    color: parent.on ? Look.bg : Look.on;
                                 }
                                 TouchArea {
                                     clicked => {
@@ -907,11 +902,10 @@ export component AppWindow inherits Window {
                                 }
                             }
                         }
-                        HorizontalLayout {
-                            spacing: 8px;
-                            Chip { text: "Once"; selected: root.edit-days == 0; clicked => { root.edit-days = 0; root.edit-changed(); } }
-                            Chip { text: "Weekdays"; selected: root.edit-days == 31; clicked => { root.edit-days = 31; root.edit-changed(); } }
-                            Chip { text: "Every day"; selected: root.edit-days == 127; clicked => { root.edit-days = 127; root.edit-changed(); } }
+                        Text {
+                            text: root.edit-days == 0 ? "No days picked: rings once." : root.edit-days == 127 ? "Every day" : root.edit-days == 31 ? "Weekdays" : root.edit-days == 96 ? "Weekends" : "";
+                            font-size: 13px;
+                            color: Look.sub;
                         }
                         SectionTitle { text: "LABEL"; }
                         label-field := Field {
@@ -1026,7 +1020,7 @@ export component AppWindow inherits Window {
                         padding: 16px;
                         padding-bottom: 40px + root.bottom-inset;
                         spacing: 14px;
-                        SectionTitle { text: "LOOK"; }
+                        SectionTitle { text: "THEME"; }
                         HorizontalLayout {
                             spacing: 8px;
                             alignment: start;
@@ -1041,41 +1035,6 @@ export component AppWindow inherits Window {
                             for m in [5, 10, 15, 30]: Chip {
                                 text: m + " min"; selected: root.set-snooze == m;
                                 clicked => { root.set-snooze-to(m); }
-                            }
-                        }
-                        SectionTitle { text: "STOP RINGING AFTER"; }
-                        HorizontalLayout {
-                            spacing: 8px;
-                            alignment: start;
-                            for m in [5, 10, 15, 30]: Chip {
-                                text: m + " min"; selected: root.set-silence == m;
-                                clicked => { root.set-silence-to(m); }
-                            }
-                        }
-                        SectionTitle { text: "GET LOUDER SLOWLY"; }
-                        HorizontalLayout {
-                            spacing: 8px;
-                            alignment: start;
-                            Chip { text: "Off"; selected: root.set-crescendo == 0; clicked => { root.set-crescendo-to(0); } }
-                            for s in [15, 30, 60]: Chip {
-                                text: s + " s"; selected: root.set-crescendo == s;
-                                clicked => { root.set-crescendo-to(s); }
-                            }
-                        }
-                        Card {
-                            height: vib.preferred-height;
-                            vib := VerticalLayout {
-                                padding-top: 6px;
-                                padding-bottom: 6px;
-                                SettingRow {
-                                    title: "Vibrate on new alarms";
-                                    Switch {
-                                        y: (parent.height - self.height) / 2;
-                                        checked: root.set-vibrate;
-                                        label: "Vibrate on new alarms";
-                                        toggled(on) => { root.set-vibrate-to(on); }
-                                    }
-                                }
                             }
                         }
                         SectionTitle { text: "ABOUT"; }

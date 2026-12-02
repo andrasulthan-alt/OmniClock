@@ -157,7 +157,7 @@ export component IconButton inherits Rectangle {
     height: self.size;
     border-radius: self.size / 2;
     opacity: root.enabled ? 1 : 0.35;
-    background: root.kind == "red" ? Look.red : root.kind == "gray" ? Look.high : root.kind == "soft" ? Look.red-soft : transparent;
+    background: root.kind == "red" ? Look.red : root.kind == "gray" ? Look.high : root.kind == "soft" ? Look.high : transparent;
     accessible-role: button;
     accessible-label: root.label;
     Icon {
@@ -213,14 +213,15 @@ export component Chip inherits Rectangle {
     height: 36px;
     min-width: max(root.min-w, t.preferred-width + 28px);
     border-radius: 18px;
-    background: root.selected ? Look.red : Look.high;
+    background: root.selected ? Look.on : Look.surface;
+    animate background { duration: 120ms; }
     accessible-role: button;
     accessible-label: root.text;
     t := Text {
         text: root.text;
         font-size: 14px;
         font-weight: 600;
-        color: root.selected ? Look.on-red : Look.on;
+        color: root.selected ? Look.bg : Look.on;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -230,13 +231,13 @@ export component Chip inherits Rectangle {
 // Small pill button with text.
 export component TextButton inherits Rectangle {
     in property <string> text;
-    in property <string> kind: "gray"; // gray | red | soft | plain
+    in property <string> kind: "gray"; // gray | solid | red | soft | plain
     in property <length> h: 48px;
     callback clicked();
     height: root.h;
     min-width: t.preferred-width + 40px;
     border-radius: root.h / 2;
-    background: root.kind == "red" ? Look.red : root.kind == "soft" ? Look.red-soft : root.kind == "plain" ? transparent : Look.high;
+    background: root.kind == "red" ? Look.red : root.kind == "solid" ? Look.on : root.kind == "plain" ? transparent : Look.high;
     accessible-role: button;
     accessible-label: root.text;
     states [
@@ -246,7 +247,7 @@ export component TextButton inherits Rectangle {
         text: root.text;
         font-size: 16px;
         font-weight: 600;
-        color: root.kind == "red" ? Look.on-red : root.kind == "soft" ? Look.red-text : Look.on;
+        color: root.kind == "red" ? Look.on-red : root.kind == "solid" ? Look.bg : root.kind == "soft" ? Look.red-text : Look.on;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
