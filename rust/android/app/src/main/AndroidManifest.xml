@@ -23,6 +23,7 @@
     <application
         android:name=".OmniApp"
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:fullBackupContent="false"
         android:hasCode="true"
         android:icon="@mipmap/ic_launcher"
@@ -47,6 +48,16 @@
             </intent-filter>
         </activity>
 
+        <!-- Opens the ringing screen. Not exported: only this app's notification can use it. -->
+        <activity-alias
+            android:name=".Ring"
+            android:exported="false"
+            android:targetActivity=".MainActivity">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="omniclock" />
+        </activity-alias>
+
         <service
             android:name=".AlarmService"
             android:directBootAware="true"
@@ -69,6 +80,7 @@
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.LOCALE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
 
