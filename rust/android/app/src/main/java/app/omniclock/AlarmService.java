@@ -42,7 +42,6 @@ public final class AlarmService extends Service {
     private String kind = "alarm";
     private int id;
     private String label = "";
-    private float volume = 1f;
     private boolean ringing;
 
     static void start(Context ctx, JSONObject info) {
@@ -111,7 +110,7 @@ public final class AlarmService extends Service {
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OmniClock:ring");
             wakeLock.acquire((silence + 1) * 60_000L);
         }
-        play(info.isNull("ringtone") ? null : info.optString("ringtone", null), info.optInt("crescendo_seconds", 0));
+        play(info.isNull("ringtone") ? null : info.optString("ringtone", null));
         if (info.optBoolean("vibrate", true)) {
             vibrate();
         }
@@ -131,7 +130,7 @@ public final class AlarmService extends Service {
         stopSelf();
     }
 
-    private void play(String ringtone, int crescendoSeconds) {
+    private void play(String ringtone) {
         AudioManager am = getSystemService(AudioManager.class);
         if (am != null) {
             focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(ALARM_AUDIO).build();
@@ -153,8 +152,6 @@ public final class AlarmService extends Service {
                 p.setDataSource(this, u);
                 p.setLooping(true);
                 p.prepare();
-                volume = crescendoSeconds > 0 ? 0.05f : 1f;
-                p.setVolume(volume, volume);
                 p.start();
                 player = p;
                 break;
@@ -169,21 +166,6 @@ public final class AlarmService extends Service {
                 beep();
             } catch (RuntimeException ignored) {
             }
-            return;
-        }
-        if (crescendoSeconds > 0) {
-            float step = 0.95f / (crescendoSeconds * 4f);
-            handler.post(new Runnable() {
-                @Override
-                public void run() {
-                    if (player == null || volume >= 1f) {
-                        return;
-                    }
-                    volume = Math.min(1f, volume + step);
-                    player.setVolume(volume, volume);
-                    handler.postDelayed(this, 250);
-                }
-            });
         }
     }
 
