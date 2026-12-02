@@ -15,7 +15,7 @@
 
 ---
 
-> **New in 2.1.0: closer to Nothing OS.** Dot-matrix page titles, a plain bottom bar, and red kept for the main button, running timers and alarms that are on. Three rarely used settings are gone. Coming from 1.x? Your alarms move over; add the home-screen widgets again after updating.
+> **New in 2.2.0: about 4 MB instead of 15.** The screens are now drawn by OmniClock itself instead of a large graphics engine, and the label and city search use Android's own text box, so every keyboard and language works. Coming from 1.x? Your alarms move over; add the home-screen widgets again after updating.
 
 <p align="center">
   <img src="docs/screenshots/alarm.png" width="19%" alt="Alarms" />
@@ -38,7 +38,7 @@ OmniClock is an alarm, clock, timer and stopwatch app with home-screen widgets t
 - **Everything a clock needs** — alarms with repeat days, snooze and "skip next ring", world clock, timer and stopwatch
 - **Made to ring** — on time in battery saver, after a reboot (even before you unlock the phone), and still when the phone delivers the alarm a few minutes late
 - **Written in Rust** — the alarm logic, every screen and the widget drawing; a small Java layer handles only what Android allows in Java alone
-- **Lean** — about 15 MB, English only
+- **Small** — about 4 MB, English only
 
 ## Privacy
 
@@ -77,7 +77,7 @@ A few 1.x extras are not in 2.0 yet: the screensaver, several timers at once, an
 
 OmniClock is based on [Clock by BlackyHawky](https://github.com/BlackyHawky/Clock), which itself is based on the AOSP DeskClock. Many thanks to BlackyHawky and all contributors of the original app.
 
-The dot-matrix font is [Doto](https://github.com/oliverlalan/Doto) (SIL Open Font License 1.1). The screens of OmniClock 2 are made with [Slint](https://slint.dev) (GPL-3.0).
+The dot-matrix font is [Doto](https://github.com/oliverlalan/Doto) and the text font is [Inter](https://github.com/rsms/inter) (both SIL Open Font License 1.1). The screens of OmniClock 2 are made with [Slint](https://slint.dev) (GPL-3.0).
 
 ## License
 
