@@ -3,6 +3,9 @@ name: Build
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - "rust/**"
+      - ".github/workflows/rust.yml"
   workflow_dispatch:
   release:
     types: [ published ]
