@@ -1,6 +1,8 @@
 # OmniClock 2 (Rust)
 
-This folder is the next version of OmniClock, rewritten in Rust. Version 1.x (the Java app in `../app`) keeps shipping until this one does everything 1.x does. It will then be released as 2.0.
+This folder is the next version of OmniClock, rewritten in Rust. Version 1.x (the Java app in `../app`) keeps shipping until this one does everything 1.x does. It will then be released as 2.0, with the same package name and signing key, so it installs over 1.x and keeps your alarms.
+
+**Status:** in testing. Every change builds a signed test APK on GitHub Actions (artifact `OmniClock-2.0.0-rust` on the [OmniClock 2 (Rust) workflow](https://github.com/andrasulthan-alt/OmniClock/actions/workflows/rust.yml)). It is not on the Releases page yet.
 
 ## What is where
 
@@ -8,7 +10,9 @@ This folder is the next version of OmniClock, rewritten in Rust. Version 1.x (th
 |---|---|---|
 | `core/` | Rust | Alarms and when they ring next (repeat days, snooze, skip next, daylight saving), timer, stopwatch, world clock, the saved file, importing 1.x alarms, and the dot-matrix drawing for widgets. |
 | `app/` | Rust + Slint | Every screen: Alarm, Clock, Timer, Stopwatch, alarm editor, city search, settings and the ringing screen. |
-| `android/` | Java (under 1,000 lines) | Only the things Android offers to Java alone: AlarmManager, the alarm sound and vibration, notifications, home-screen widgets and starting after a reboot. Every decision is made in Rust. |
+| `android/` | Java (about 1,000 lines) | Only the things Android offers to Java alone: AlarmManager, the alarm sound and vibration, notifications, home-screen widgets and starting after a reboot. Every decision is made in Rust. |
+
+About 80% of the code is Rust (counting the Slint screens). The Java part cannot go away: Android only starts alarm receivers, services and widgets that are Java classes. It passes messages and makes no decisions of its own.
 
 The Java side and Rust talk through three native functions (`Native.call`, `Native.renderText`, `Native.renderAnalog`). Data crosses as JSON text, and Rust checks every value again before using it.
 
@@ -19,6 +23,18 @@ The Java side and Rust talk through three native functions (`Native.call`, `Nati
 - Settings and alarms live in one JSON file in device-protected storage, so alarms still ring after a reboot, before the phone is unlocked. Each save goes to a temporary file that then replaces the old one, so a dead battery never leaves a broken file.
 - Bad or tampered data falls back to safe values: times are clamped, labels are limited to 60 characters, and only Android sound addresses (`content://…`) are accepted.
 - `allowBackup` is off, so alarms are not copied to anyone's cloud.
+
+## Android 12 and newer
+
+OmniClock 2 runs on Android 8 and newer, and is built for Android 12 to 17 (API 31 to 37):
+
+- Alarms use `setAlarmClock`, so they ring on time in Doze and show the alarm icon in the status bar. On Android 12 it uses the exact-alarm permission that is granted at install; on 13 and newer it uses `USE_EXACT_ALARM`.
+- If exact alarms are switched off in the phone's settings, the alarm still shows its ringing notification instead of failing silently.
+- A late wake-up (some phones deliver alarms a few minutes late) still rings, up to 30 minutes late. The same alarm never rings twice for one wake-up.
+- Notifications are asked for on Android 13 and newer. On Android 14 and newer, the app asks once for the full-screen permission that shows the ringing screen over the lock screen.
+- The Back gesture works with the new system back on Android 13 and newer: it closes the open screen first, then leaves the app.
+- The ringing screen can only be opened by OmniClock's own notification, not by other apps.
+- The screens draw edge to edge and keep clear of the status bar, the navigation bar, the camera cutout and the keyboard.
 
 ## Build
 
@@ -31,7 +47,7 @@ cargo test --workspace --features omniclock-app/shots
 cargo run -p omniclock-app --features shots --bin omniclock-shots -- shots   # pictures of every screen
 ```
 
-The APK is built by `.github/workflows/rust.yml`: `cargo ndk` builds `libomniclock.so` for arm64, then Gradle packs it with the Java shell and signs it with the OmniClock key.
+The APK is built by `.github/workflows/rust.yml`: `cargo ndk` builds `libomniclock.so` for arm64, then Gradle packs it with the Java shell and signs it with the OmniClock key. Building the library needs the Android SDK and NDK (`ANDROID_HOME`, `ANDROID_NDK_HOME`) and JDK 17 or newer, because Slint compiles a small Java helper of its own.
 
 ## Credits
 
