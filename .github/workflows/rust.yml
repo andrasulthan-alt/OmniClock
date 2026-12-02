@@ -128,7 +128,12 @@ jobs:
               echo "keyPassword=$KEY_PASSWORD"
             } > rust/android/keystore.properties
           fi
-          ./gradlew -p rust/android :app:assembleRelease --no-daemon --stacktrace
+          # Maven downloads sometimes fail for a moment; try up to three times.
+          for i in 1 2 3; do
+            ./gradlew -p rust/android :app:assembleRelease --no-daemon --stacktrace && break
+            if [ "$i" = 3 ]; then exit 1; fi
+            echo "Gradle failed, trying again in 30 s"; sleep 30
+          done
           rm -f rust/android/keystore.jks rust/android/keystore.properties
           APK=$(ls rust/android/app/build/outputs/apk/release/*.apk | head -1)
           if [ "${{ github.event_name }}" = "release" ]; then
