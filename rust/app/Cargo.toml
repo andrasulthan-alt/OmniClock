@@ -1,0 +1,42 @@
+[package]
+name = "omniclock-app"
+description = "OmniClock screens (Slint) and the bridge to the small Java layer on Android"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+build = "build.rs"
+
+[lib]
+name = "omniclock"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "omniclock-shots"
+path = "src/bin/shots.rs"
+required-features = ["shots"]
+
+[dependencies]
+omniclock-core = { path = "../core" }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2"] }
+chrono = { version = "0.4.45", default-features = false, features = ["std", "clock"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+jni-sys = "0.4.1"
+png = { version = "0.18", optional = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-android-activity-06"] }
+
+[build-dependencies]
+slint-build = "=1.19.1"
+
+[features]
+# Renders every screen to PNG files without a display (used to check the design).
+shots = ["slint/renderer-software", "slint/software-renderer-systemfonts", "dep:png"]
+
+[[bin]]
+name = "omniclock-previews"
+path = "src/bin/previews.rs"
+required-features = ["shots"]
