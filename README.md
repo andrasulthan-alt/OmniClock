@@ -63,6 +63,10 @@ For the transparent look: OmniClock → **Settings** → **Widgets** → **Digit
 
 The dot-matrix widgets refresh once a minute, and alarms must be able to ring on time. Allow OmniClock to run in the background (on Huawei: **Settings → Battery → App launch → OmniClock → Manage manually**, then turn on all three switches).
 
+## OmniClock 2
+
+The next version is being rewritten in Rust, in the [`rust`](rust) folder. The alarm logic, the screens and the widget drawing are Rust; only a thin Java layer is left for the parts Android requires in Java. Until 2.0 can do everything 1.x does, the APKs on Releases stay 1.x. When 2.0 comes out it will install over 1.x and keep your alarms. Details are in the [OmniClock 2 README](rust/README.md).
+
 ## Credits
 
 OmniClock is based on [Clock by BlackyHawky](https://github.com/BlackyHawky/Clock), which itself is based on the AOSP DeskClock. Many thanks to BlackyHawky and all contributors of the original app.
