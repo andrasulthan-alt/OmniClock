@@ -199,7 +199,7 @@ pub fn start(host: Rc<dyn Host>) -> Result<AppWindow, slint::PlatformError> {
                     id: 0,
                     hour: next.hour() as u8,
                     minute: 0,
-                    vibrate: api::read(|st| st.settings.vibrate_default),
+                    vibrate: true,
                     ..Default::default()
                 }
             });
@@ -427,9 +427,6 @@ pub fn start(host: Rc<dyn Host>) -> Result<AppWindow, slint::PlatformError> {
         });
     }
     ui.on_set_snooze_to(|m| api::with(|st| st.settings.snooze_minutes = m as u32));
-    ui.on_set_silence_to(|m| api::with(|st| st.settings.silence_minutes = m as u32));
-    ui.on_set_vibrate_to(|on| api::with(|st| st.settings.vibrate_default = on));
-    ui.on_set_crescendo_to(|s| api::with(|st| st.settings.crescendo_seconds = s as u32));
     {
         let host = host.clone();
         ui.on_open_url(move |u| host.open_url(&u));
@@ -659,9 +656,6 @@ fn refresh(ui: &AppWindow, state: &Rc<RefCell<UiState>>, force: bool) {
         ui.set_alarms(ModelRc::new(VecModel::from(rows)));
         ui.set_cities(ModelRc::new(VecModel::from(city_rows(&cities))));
         ui.set_set_snooze(settings.snooze_minutes as i32);
-        ui.set_set_silence(settings.silence_minutes as i32);
-        ui.set_set_vibrate(settings.vibrate_default);
-        ui.set_set_crescendo(settings.crescendo_seconds as i32);
     }
 
     // Timer and stopwatch every tick while they run.
