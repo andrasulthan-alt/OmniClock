@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OmniClock</string>
+    <string name="widget_digital">Dot-matrix clock</string>
+    <string name="widget_vertical">Vertical clock</string>
+    <string name="widget_analog">Analog clock</string>
+</resources>
