@@ -1,6 +1,7 @@
 package app.omniclock;
 
 import android.app.Notification;
+import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -42,14 +43,30 @@ public final class AlarmService extends Service {
     private int id;
     private String label = "";
     private float volume = 1f;
+    private boolean ringing;
 
     static void start(Context ctx, JSONObject info) {
         Intent i = new Intent(ctx, AlarmService.class).putExtra("info", info.toString());
-        ctx.startForegroundService(i);
+        try {
+            ctx.startForegroundService(i);
+        } catch (RuntimeException e) {
+            // Android 12+ refuses this when the wake-up was not an exact alarm (exact
+            // alarms switched off in settings). Still show the ringing notification.
+            NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+            if (nm != null) {
+                String kind = "timer".equals(info.optString("kind")) ? "timer" : "alarm";
+                nm.notify(Notifications.ID_RINGING, Notifications.ringing(ctx, kind, info.optInt("id", 0),
+                        info.optString("label", "Alarm"), info.optString("title", "")));
+            }
+        }
     }
 
     static void stop(Context ctx) {
         ctx.stopService(new Intent(ctx, AlarmService.class));
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        if (nm != null) {
+            nm.cancel(Notifications.ID_RINGING);
+        }
     }
 
     @Override
@@ -66,8 +83,19 @@ public final class AlarmService extends Service {
             info = new JSONObject();
         }
         stopSound();
-        kind = "timer".equals(info.optString("kind")) ? "timer" : "alarm";
-        id = info.optInt("id", 0);
+        String newKind = "timer".equals(info.optString("kind")) ? "timer" : "alarm";
+        int newId = info.optInt("id", 0);
+        if (ringing && (!newKind.equals(kind) || newId != id)) {
+            // Something else starts ringing while this one still rings: this one ends
+            // like an unanswered ring, so it is not left half-finished.
+            Native.call("dismiss", Native.args("kind", kind, "id", id));
+            if ("alarm".equals(kind)) {
+                Notifications.missed(this, label);
+            }
+        }
+        ringing = true;
+        kind = newKind;
+        id = newId;
         label = info.optString("label", "Alarm");
 
         Notification n = Notifications.ringing(this, kind, id, label, info.optString("title", ""));

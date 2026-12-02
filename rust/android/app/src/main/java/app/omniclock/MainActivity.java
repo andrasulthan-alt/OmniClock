@@ -19,6 +19,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.window.OnBackInvokedDispatcher;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -42,6 +43,12 @@ public final class MainActivity extends NativeActivity {
             w.setDecorFitsSystemWindows(false);
         }
         applyBars(isDark());
+        if (Build.VERSION.SDK_INT >= 33) {
+            // Android 13+ no longer sends Back as a key to the app: the UI closes its top
+            // layer, or tells us to leave when there is nothing left to close.
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> Native.call("back", (JSONObject) null));
+        }
         askPermissions();
     }
 
@@ -68,7 +75,10 @@ public final class MainActivity extends NativeActivity {
     }
 
     private void handleRing(Intent i) {
-        if (i == null || !Notifications.ACTION_RING.equals(i.getAction())) {
+        // Only our own ringing notification may open the ringing screen. It comes in
+        // through the Ring alias, which other apps cannot start.
+        if (i == null || !Notifications.ACTION_RING.equals(i.getAction()) || i.getComponent() == null
+                || !Notifications.RING_ALIAS.equals(i.getComponent().getClassName())) {
             return;
         }
         Native.call("ring_ui", Native.args(
@@ -176,6 +186,9 @@ public final class MainActivity extends NativeActivity {
                 break;
             case "theme":
                 applyBars(a.optBoolean("dark", true));
+                break;
+            case "exit":
+                moveTaskToBack(true);
                 break;
             case "pick_sound":
                 pickSound(a.isNull("uri") ? null : a.optString("uri", null));

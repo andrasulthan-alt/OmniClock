@@ -13,6 +13,8 @@ final class Notifications {
     private static final String CH_RING = "ringing";
     private static final String CH_MISSED = "missed";
     static final String ACTION_RING = "app.omniclock.RING";
+    /** Not exported, so only this app can open the ringing screen. */
+    static final String RING_ALIAS = "app.omniclock.Ring";
 
     private Notifications() {
     }
@@ -37,8 +39,8 @@ final class Notifications {
     }
 
     static Intent ringScreen(Context ctx, String kind, int id, String label) {
-        return new Intent(ctx, MainActivity.class)
-                .setAction(ACTION_RING)
+        return new Intent(ACTION_RING)
+                .setClassName(ctx, RING_ALIAS)
                 .putExtra("kind", kind)
                 .putExtra("id", id)
                 .putExtra("label", label)
