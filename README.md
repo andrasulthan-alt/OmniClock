@@ -6,7 +6,7 @@
 
 <p align="center">
   A Nothing-style clock for Android: alarm, world clock, timer and stopwatch.<br/>
-  Dot-matrix digits, one red accent. No internet, no ads, about 3.4 MB.
+  Dot-matrix digits, one red accent. No internet, no ads, written in Rust.
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
 
 ---
 
-> **New in 1.0.1: the analog widget always uses the dot-matrix dial, and the digital widget shows AM/PM in 12-hour mode.** The app is now called OmniClock everywhere, and the original developer's pop-up no longer appears on startup.
+> **New in 2.0.0: OmniClock is rewritten in Rust.** Same look, and your alarms move over when you update from 1.x. Made for Android 12 and newer. After updating, add the home-screen widgets again.
 
 <p align="center">
   <img src="docs/screenshots/alarm.png" width="19%" alt="Alarms" />
@@ -35,15 +35,17 @@ OmniClock is an alarm, clock, timer and stopwatch app with home-screen widgets t
 - **Nothing look** — pure black (or white) with neutral gray cards, one red accent, dot-matrix screen titles
 - **Dot-matrix widgets** — digital and vertical clock widgets with dot-matrix digits and red minutes, drawn as an image so they also work on launchers that ignore app fonts (like Huawei)
 - **Dot-matrix analog widget** — a ring of dots with red hands
-- **Transparent widgets** — turn off the widget background to show the time straight on your wallpaper
-- **Everything a clock needs** — alarms, world clock, timers, stopwatch and a screensaver
-- **Light and small** — about 3.4 MB, English only
+- **Everything a clock needs** — alarms with repeat days, snooze and "skip next ring", world clock, timer and stopwatch
+- **Made to ring** — on time in battery saver, after a reboot (even before you unlock the phone), and still when the phone delivers the alarm a few minutes late
+- **Written in Rust** — the alarm logic, every screen and the widget drawing; a small Java layer handles only what Android allows in Java alone
+- **Small** — about 7 MB, English only
 
 ## Privacy
 
 - **No internet permission** — OmniClock cannot send anything anywhere
 - No ads, no analytics, no trackers
-- The only permissions are the ones an alarm clock needs: notifications, vibration, flashlight, keeping the screen on and waking the phone when an alarm rings, and restoring alarms after a reboot
+- The only permissions are the ones an alarm clock needs: notifications, vibration, exact alarms, waking the phone and showing the ringing screen over the lock screen, and restoring alarms after a reboot
+- Alarms are not copied to any cloud backup
 
 ## Install
 
@@ -53,25 +55,29 @@ OmniClock is an alarm, clock, timer and stopwatch app with home-screen widgets t
 
 Every release is signed with the same key, so updates install over the previous version. Each APK comes with a `.sha256` file so you can check the download.
 
+OmniClock 2 needs Android 8 or newer on a 64-bit phone, and is made for Android 12 and newer. On Android 14 and newer it asks once to allow full-screen alerts; allow it, so the ringing screen can show over the lock screen.
+
 ### Adding a widget
 
 Long-press an empty spot on the home screen → **Widgets** → **OmniClock** → drag **Digital clock**, **Vertical clock** or **Analogue clock** to the home screen.
 
-For the transparent look: OmniClock → **Settings** → **Widgets** → **Digital clock** → turn off **Display the background**.
+If you updated from 1.x, your old widgets stop updating. Remove them and add them again.
 
 ### Huawei and other phones with strict battery saving
 
 The dot-matrix widgets refresh once a minute, and alarms must be able to ring on time. Allow OmniClock to run in the background (on Huawei: **Settings → Battery → App launch → OmniClock → Manage manually**, then turn on all three switches).
 
-## OmniClock 2
+## OmniClock 2 and 1.x
 
-The next version is being rewritten in Rust, in the [`rust`](rust) folder. The alarm logic, the screens and the widget drawing are Rust; only a thin Java layer is left for the parts Android requires in Java. Until 2.0 can do everything 1.x does, the APKs on Releases stay 1.x. When 2.0 comes out it will install over 1.x and keep your alarms. Details are in the [OmniClock 2 README](rust/README.md).
+Since 2.0, OmniClock is written in Rust. The code is in the [`rust`](rust) folder, and the [OmniClock 2 README](rust/README.md) explains how it is built. The Java app in `app/` is version 1.x and no longer gets new features.
+
+A few 1.x extras are not in 2.0 yet: the screensaver, several timers at once, and transparent widgets. If you need them, [1.0.1](https://github.com/andrasulthan-alt/OmniClock/releases/tag/v1.0.1) is still on the Releases page. To go back from 2.0 you have to uninstall it first, because Android does not install an older version over a newer one.
 
 ## Credits
 
 OmniClock is based on [Clock by BlackyHawky](https://github.com/BlackyHawky/Clock), which itself is based on the AOSP DeskClock. Many thanks to BlackyHawky and all contributors of the original app.
 
-The dot-matrix font is [Doto](https://github.com/oliverlalan/Doto) (SIL Open Font License 1.1).
+The dot-matrix font is [Doto](https://github.com/oliverlalan/Doto) (SIL Open Font License 1.1). The screens of OmniClock 2 are made with [Slint](https://slint.dev) (GPL-3.0).
 
 ## License
 
