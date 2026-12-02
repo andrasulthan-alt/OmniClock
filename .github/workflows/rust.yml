@@ -7,6 +7,8 @@ on:
       - "rust/**"
       - ".github/workflows/rust.yml"
   workflow_dispatch:
+  release:
+    types: [ published ]
 
 concurrency:
   group: rust-${{ github.ref }}
@@ -58,6 +60,8 @@ jobs:
   apk:
     needs: test
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write   # only to attach the APK to a v2.* Release
     env:
       HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
     steps:
@@ -127,10 +131,26 @@ jobs:
           ./gradlew -p rust/android :app:assembleRelease --no-daemon --stacktrace
           rm -f rust/android/keystore.jks rust/android/keystore.properties
           APK=$(ls rust/android/app/build/outputs/apk/release/*.apk | head -1)
-          cp "$APK" "OmniClock-2.0.0-rust-${GITHUB_SHA::7}.apk"
-          ls -l OmniClock-*.apk
+          if [ "${{ github.event_name }}" = "release" ]; then
+            NAME="OmniClock-${{ github.event.release.tag_name }}.apk"
+          else
+            NAME="OmniClock-2.0.0-rust-${GITHUB_SHA::7}.apk"
+          fi
+          cp "$APK" "$NAME"
+          sha256sum "$NAME" > "$NAME.sha256"
+          echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
+          ls -l OmniClock-*
 
       - uses: actions/upload-artifact@v4
         with:
           name: OmniClock-2.0.0-rust
-          path: OmniClock-*.apk
+          path: |
+            ${{ env.APK_NAME }}
+            ${{ env.APK_NAME }}.sha256
+          if-no-files-found: error
+
+      - name: Attach APK to the Release
+        if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v2') && env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "$APK_NAME" "$APK_NAME.sha256" --clobber

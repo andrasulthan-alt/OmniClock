@@ -15,6 +15,8 @@ permissions:
 
 jobs:
   build:
+    # Releases tagged v2.* are OmniClock 2 (Rust); rust.yml builds and attaches those.
+    if: github.event_name != 'release' || !startsWith(github.event.release.tag_name, 'v2')
     runs-on: ubuntu-24.04
     env:
       HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
