@@ -1,0 +1,10 @@
+// OmniClock 2: the Android shell around the Rust app (../app and ../core).
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.4.1'
+    }
+}
