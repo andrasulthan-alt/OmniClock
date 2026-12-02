@@ -16,6 +16,9 @@ use crate::store::{Event, State, Store};
 static STORE: Mutex<Option<Store>> = Mutex::new(None);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
+/// How late an alarm may still ring.
+pub const RING_WINDOW_MS: i64 = 30 * 60_000;
+
 /// Open the saved state in `dir` (only the first call counts).
 pub fn init(dir: impl Into<PathBuf>) {
     let mut g = STORE.lock().unwrap_or_else(|e| e.into_inner());
@@ -158,16 +161,28 @@ fn fired(kind: &str, id: u32, now: i64) -> Value {
             "silence_minutes": s.silence_minutes, "crescendo_seconds": 0,
         });
     }
-    read(|st| {
-        let Some(a) = st.alarm(id) else {
+    with(|st| {
+        let s = st.settings.clone();
+        let Some(a) = st.alarm_mut(id) else {
             return json!({ "ring": false });
         };
-        let s = &st.settings;
-        let t = local(now);
+        // Ring if the alarm was due in the last 30 minutes (some phones deliver alarms
+        // late) or within the next 2 minutes. Anything else is a stale or doubled wake-up.
+        let (from, to) = (now - RING_WINDOW_MS, now + 120_000);
+        let snoozed = a.snoozed_until.is_some_and(|t| (from..=to).contains(&t));
         let due = a.enabled
-            && (a.snoozed_until.is_some_and(|s| (s - now).abs() < 120_000)
-                || a.next_occurrence(&(t - chrono::Duration::minutes(2)))
-                    .is_some_and(|o| (o.timestamp_millis() - now).abs() < 120_000));
+            && (snoozed || {
+                match a
+                    .next_occurrence(&local(from))
+                    .map(|o| o.timestamp_millis())
+                {
+                    Some(o) if (from..=to).contains(&o) => {
+                        a.rang_at = Some(o);
+                        true
+                    }
+                    _ => false,
+                }
+            });
         json!({
             "ring": due, "kind": "alarm", "id": a.id,
             "title": crate::format_hm(a.hour as u32, a.minute as u32, true),
@@ -218,13 +233,26 @@ mod tests {
         .unwrap();
         assert_eq!(f["ring"], true);
         assert_eq!(f["label"], "Gym");
-        // Far from its time: not rung.
+        // The same ring delivered twice: rung only once, and the next one is a day later.
         let f: Value = serde_json::from_str(&call(
             "fired",
-            &json!({"kind":"alarm","id":id,"now":at + 3_600_000}).to_string(),
+            &json!({"kind":"alarm","id":id,"now":at}).to_string(),
         ))
         .unwrap();
         assert_eq!(f["ring"], false);
+        let s: Value = serde_json::from_str(&call("schedule", "{}")).unwrap();
+        assert!(s["event"]["at"].as_i64().unwrap() >= at + 23 * 3_600_000);
+        // Delivered 10 minutes late (some phones do this): still rings.
+        with(|st| st.alarm_mut(id).unwrap().rang_at = None);
+        let late = json!({"kind":"alarm","id":id,"now":at + 600_000}).to_string();
+        let f: Value = serde_json::from_str(&call("fired", &late)).unwrap();
+        assert_eq!(f["ring"], true);
+        // An hour off either way: a stale wake-up, not rung.
+        for off in [3_600_000, -3_600_000] {
+            let q = json!({"kind":"alarm","id":id,"now":at + off}).to_string();
+            let f: Value = serde_json::from_str(&call("fired", &q)).unwrap();
+            assert_eq!(f["ring"], false);
+        }
 
         call(
             "snooze",

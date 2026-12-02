@@ -32,6 +32,9 @@ pub struct Alarm {
     pub skip_until: Option<i64>,
     /// When snoozed: ring again at this time (ms since epoch).
     pub snoozed_until: Option<i64>,
+    /// The ring that already went off (ms since epoch). It is never rung or scheduled
+    /// again, so a doubled or late wake-up cannot ring the same alarm twice.
+    pub rang_at: Option<i64>,
 }
 
 impl Default for Alarm {
@@ -48,6 +51,7 @@ impl Default for Alarm {
             sound_name: String::new(),
             skip_until: None,
             snoozed_until: None,
+            rang_at: None,
         }
     }
 }
@@ -83,7 +87,10 @@ impl Alarm {
         let time =
             NaiveTime::from_hms_opt(self.hour.min(23) as u32, self.minute.min(59) as u32, 0)?;
         let today = now.naive_local().date();
-        let skip = self.skip_until.unwrap_or(i64::MIN);
+        let skip = self
+            .skip_until
+            .unwrap_or(i64::MIN)
+            .max(self.rang_at.unwrap_or(i64::MIN));
         // 8 weeks is far more than enough even with a skip on a weekly alarm.
         for d in 0..=56 {
             let date = today + Duration::days(d);
