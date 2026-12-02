@@ -54,7 +54,7 @@ public final class MainActivity extends NativeActivity {
         applyBars(isDark());
         // The screens are drawn edge to edge; tell them how much room the bars take.
         w.getDecorView().setOnApplyWindowInsetsListener((v, insets) -> {
-            sendInsets(insets);
+            sendInsets();
             return v.onApplyWindowInsets(insets);
         });
         if (Build.VERSION.SDK_INT >= 33) {
@@ -77,6 +77,7 @@ public final class MainActivity extends NativeActivity {
     protected void onResume() {
         super.onResume();
         sendEnv();
+        sendInsets();
         applyBars(isDark());
         Scheduler.reschedule(this);
     }
@@ -85,6 +86,7 @@ public final class MainActivity extends NativeActivity {
     public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
         sendEnv();
+        sendInsets();
         applyBars(isDark());
     }
 
@@ -122,17 +124,29 @@ public final class MainActivity extends NativeActivity {
         return "dark".equals(theme) || (!"light".equals(theme) && systemNight());
     }
 
+    /**
+     * Room taken by the status bar, the navigation bar and the camera cutout. The insets a
+     * listener receives may already be used up by a parent view (they then read as zero
+     * when drawing edge to edge), so the window manager is asked instead, like Slint does.
+     */
     @SuppressWarnings("deprecation")
-    private void sendInsets(WindowInsets insets) {
+    private void sendInsets() {
         int top;
         int bottom;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            WindowInsets wi = getWindowManager().getCurrentWindowMetrics().getWindowInsets();
+            android.graphics.Insets i = android.graphics.Insets.max(
+                    wi.getInsets(WindowInsets.Type.systemBars()),
+                    wi.getInsets(WindowInsets.Type.displayCutout()));
             top = i.top;
             bottom = i.bottom;
         } else {
-            top = insets.getSystemWindowInsetTop();
-            bottom = insets.getSystemWindowInsetBottom();
+            WindowInsets wi = getWindow().getDecorView().getRootWindowInsets();
+            if (wi == null) {
+                return;
+            }
+            top = wi.getStableInsetTop();
+            bottom = wi.getStableInsetBottom();
         }
         Native.call("insets", Native.args("top", top, "bottom", bottom));
     }
