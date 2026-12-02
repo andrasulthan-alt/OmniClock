@@ -1,6 +1,7 @@
 package app.omniclock;
 
 import android.Manifest;
+import android.app.AlertDialog;
 import android.app.NativeActivity;
 import android.app.NotificationManager;
 import android.content.Intent;
@@ -14,11 +15,19 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.Editable;
+import android.text.InputFilter;
+import android.text.TextWatcher;
 import android.text.format.DateFormat;
+import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
 
 import org.json.JSONException;
@@ -43,6 +52,11 @@ public final class MainActivity extends NativeActivity {
             w.setDecorFitsSystemWindows(false);
         }
         applyBars(isDark());
+        // The screens are drawn edge to edge; tell them how much room the bars take.
+        w.getDecorView().setOnApplyWindowInsetsListener((v, insets) -> {
+            sendInsets(insets);
+            return v.onApplyWindowInsets(insets);
+        });
         if (Build.VERSION.SDK_INT >= 33) {
             // Android 13+ no longer sends Back as a key to the app: the UI closes its top
             // layer, or tells us to leave when there is nothing left to close.
@@ -106,6 +120,78 @@ public final class MainActivity extends NativeActivity {
     private boolean isDark() {
         String theme = Native.call("theme", (JSONObject) null).optString("theme", "system");
         return "dark".equals(theme) || (!"light".equals(theme) && systemNight());
+    }
+
+    @SuppressWarnings("deprecation")
+    private void sendInsets(WindowInsets insets) {
+        int top;
+        int bottom;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            top = i.top;
+            bottom = i.bottom;
+        } else {
+            top = insets.getSystemWindowInsetTop();
+            bottom = insets.getSystemWindowInsetBottom();
+        }
+        Native.call("insets", Native.args("top", top, "bottom", bottom));
+    }
+
+    /** A line of text typed in Android's own text box; it goes back to Rust as "text". */
+    private void editText(String key, String title, String text, int max, boolean live) {
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(Math.max(1, Math.min(max, 100)))});
+        input.setText(text);
+        input.setSelection(input.getText().length());
+        input.setImeOptions(live ? EditorInfo.IME_ACTION_SEARCH : EditorInfo.IME_ACTION_DONE);
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        FrameLayout box = new FrameLayout(this);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(input);
+
+        int theme = isDark() ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        AlertDialog dialog = new AlertDialog.Builder(this, theme)
+                .setTitle(title)
+                .setView(box)
+                .setPositiveButton("Done", (d, which) -> sendText(key, input))
+                .setNegativeButton("Cancel", null)
+                .create();
+        if (live) {
+            // Search as you type; the results show under the box.
+            input.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int a, int b, int c) {
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    sendText(key, input);
+                }
+            });
+        }
+        input.setOnEditorActionListener((v, action, event) -> {
+            sendText(key, input);
+            dialog.dismiss();
+            return true;
+        });
+        Window dw = dialog.getWindow();
+        if (dw != null) {
+            dw.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+            if (live) {
+                dw.setGravity(Gravity.TOP);
+            }
+        }
+        dialog.setOnShowListener(d -> input.requestFocus());
+        dialog.show();
+    }
+
+    private static void sendText(String key, EditText input) {
+        Native.call("text", Native.args("key", key, "text", input.getText().toString()));
     }
 
     private void sendEnv() {
@@ -189,6 +275,12 @@ public final class MainActivity extends NativeActivity {
                 break;
             case "exit":
                 moveTaskToBack(true);
+                break;
+            case "edit_text":
+                if (!isFinishing()) {
+                    editText(a.optString("key", ""), a.optString("title", ""), a.optString("text", ""),
+                            a.optInt("max", 60), a.optBoolean("live", false));
+                }
                 break;
             case "pick_sound":
                 pickSound(a.isNull("uri") ? null : a.optString("uri", null));
