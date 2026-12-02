@@ -2,7 +2,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
 
 use chrono::{Datelike, Local, Timelike, Utc};
@@ -28,6 +28,10 @@ pub trait Host {
     fn theme(&self, dark: bool);
     /// Back was pressed with nothing left to close: leave the app.
     fn exit(&self);
+    /// Ask for a line of text in Android's own text box (it handles every keyboard and
+    /// language). The answer comes back through `bridge` as `text`. `live` sends every
+    /// change, for search as you type.
+    fn edit_text(&self, key: &str, title: &str, text: &str, max: usize, live: bool);
 }
 
 pub struct NoHost;
@@ -38,14 +42,20 @@ impl Host for NoHost {
     fn stop_ringing(&self) {}
     fn theme(&self, _: bool) {}
     fn exit(&self) {}
+    fn edit_text(&self, _: &str, _: &str, _: &str, _: usize, _: bool) {}
 }
 
 // Things the Java side tells the UI. They are picked up on the next UI tick.
 pub(crate) static IS24: AtomicBool = AtomicBool::new(true);
 pub(crate) static NIGHT: AtomicBool = AtomicBool::new(true);
 pub(crate) static ENV_CHANGED: AtomicBool = AtomicBool::new(true);
-/// Android 13+ sends Back as a callback instead of a key; it is handled on the next tick.
+/// Back was pressed (key or Android 13+ callback); it is handled on the next tick.
 pub(crate) static BACK: AtomicBool = AtomicBool::new(false);
+/// Room taken by the status bar and the navigation bar, in screen pixels.
+pub(crate) static INSET_TOP: AtomicU32 = AtomicU32::new(0);
+pub(crate) static INSET_BOTTOM: AtomicU32 = AtomicU32::new(0);
+/// Text typed in Android's text box: (which field, text).
+pub(crate) static TEXT_IN: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct RingRequest {
@@ -303,6 +313,16 @@ pub fn start(host: Rc<dyn Host>) -> Result<AppWindow, slint::PlatformError> {
         ui.on_edit_pick_sound(move || {
             let cur = state.borrow().ringtone.clone();
             host.pick_sound(cur.as_deref());
+        });
+    }
+
+    // ── Text fields: typed in Android's own text box ──
+    {
+        let host = host.clone();
+        ui.on_edit_text(move |key, text| match key.as_str() {
+            "label" => host.edit_text("label", "Alarm label", &text, occ::store::MAX_LABEL, false),
+            "city" => host.edit_text("city", "Search cities", &text, 40, true),
+            _ => {}
         });
     }
 
@@ -565,6 +585,9 @@ fn refresh(ui: &AppWindow, state: &Rc<RefCell<UiState>>, force: bool) {
     // Messages from the Java side.
     let env_changed = ENV_CHANGED.swap(false, Ordering::Relaxed);
     if env_changed || force {
+        let scale = ui.window().scale_factor().max(0.5);
+        ui.set_inset_top(INSET_TOP.load(Ordering::Relaxed) as f32 / scale);
+        ui.set_inset_bottom(INSET_BOTTOM.load(Ordering::Relaxed) as f32 / scale);
         let theme = api::read(|st| st.settings.theme);
         ui.set_is24(IS24.load(Ordering::Relaxed));
         ui.global::<Look>().set_dark(is_dark(theme));
@@ -573,6 +596,24 @@ fn refresh(ui: &AppWindow, state: &Rc<RefCell<UiState>>, force: bool) {
             Theme::Dark => 1,
             Theme::Light => 2,
         });
+    }
+    let typed: Vec<(String, String)> = TEXT_IN
+        .lock()
+        .map(|mut g| std::mem::take(&mut *g))
+        .unwrap_or_default();
+    for (key, text) in typed {
+        match key.as_str() {
+            "label" => {
+                let t: String = text.trim().chars().take(occ::store::MAX_LABEL).collect();
+                ui.set_edit_label(t.into());
+            }
+            "city" => {
+                let t: String = text.chars().take(40).collect();
+                ui.set_picker_query(t.clone().into());
+                ui.invoke_picker_search(t.into());
+            }
+            _ => {}
+        }
     }
     if let Some(r) = RING_REQUEST.lock().ok().and_then(|mut g| g.take()) {
         ui.set_ring_kind(r.kind.clone().into());
