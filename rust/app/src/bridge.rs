@@ -51,6 +51,10 @@ pub fn handle(method: &str, args: &str) -> String {
             }
             r#"{"ok":true}"#.into()
         }
+        "back" => {
+            crate::BACK.store(true, Ordering::Relaxed);
+            r#"{"ok":true}"#.into()
+        }
         "ring_close" => {
             RING_CLOSE.store(true, Ordering::Relaxed);
             r#"{"ok":true}"#.into()

@@ -78,6 +78,9 @@ impl Host for AndroidHost {
     fn stop_ringing(&self) {
         self.call_java("stop_ringing", "{}");
     }
+    fn exit(&self) {
+        self.call_java("exit", "{}");
+    }
     fn theme(&self, dark: bool) {
         self.call_java("theme", &serde_json::json!({ "dark": dark }).to_string());
     }

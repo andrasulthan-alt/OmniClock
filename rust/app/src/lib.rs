@@ -26,6 +26,8 @@ pub trait Host {
     fn stop_ringing(&self);
     /// The app switched between dark and light (for the status bar icons).
     fn theme(&self, dark: bool);
+    /// Back was pressed with nothing left to close: leave the app.
+    fn exit(&self);
 }
 
 pub struct NoHost;
@@ -35,12 +37,15 @@ impl Host for NoHost {
     fn open_url(&self, _: &str) {}
     fn stop_ringing(&self) {}
     fn theme(&self, _: bool) {}
+    fn exit(&self) {}
 }
 
 // Things the Java side tells the UI. They are picked up on the next UI tick.
 pub(crate) static IS24: AtomicBool = AtomicBool::new(true);
 pub(crate) static NIGHT: AtomicBool = AtomicBool::new(true);
 pub(crate) static ENV_CHANGED: AtomicBool = AtomicBool::new(true);
+/// Android 13+ sends Back as a callback instead of a key; it is handled on the next tick.
+pub(crate) static BACK: AtomicBool = AtomicBool::new(false);
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct RingRequest {
@@ -481,11 +486,16 @@ pub fn start(host: Rc<dyn Host>) -> Result<AppWindow, slint::PlatformError> {
     {
         let ui_w = ui.as_weak();
         let state = state.clone();
+        let host = host.clone();
         tick.start(
             slint::TimerMode::Repeated,
             std::time::Duration::from_millis(100),
             move || {
                 if let Some(ui) = ui_w.upgrade() {
+                    // Back: close the top layer, or leave the app when there is none.
+                    if BACK.swap(false, Ordering::Relaxed) && !ui.invoke_back() {
+                        host.exit();
+                    }
                     refresh(&ui, &state, false);
                 }
             },
