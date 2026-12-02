@@ -7,7 +7,10 @@ use jni_sys::{jclass, jint, jintArray, jsize, jstring, JNIEnv};
 use omniclock_core::{api, dots};
 use serde::Deserialize;
 
-use crate::{RingRequest, ENV_CHANGED, IS24, NIGHT, RING_CLOSE, RING_REQUEST, SOUND_PICKED};
+use crate::{
+    RingRequest, ENV_CHANGED, INSET_BOTTOM, INSET_TOP, IS24, NIGHT, RING_CLOSE, RING_REQUEST,
+    SOUND_PICKED, TEXT_IN,
+};
 
 /// Commands the Java layer sends. Unknown ones go to the core.
 pub fn handle(method: &str, args: &str) -> String {
@@ -22,6 +25,10 @@ pub fn handle(method: &str, args: &str) -> String {
         label: String,
         uri: String,
         name: String,
+        top: u32,
+        bottom: u32,
+        key: String,
+        text: String,
     }
     let a: A = serde_json::from_str(args).unwrap_or_default();
     match method {
@@ -48,6 +55,21 @@ pub fn handle(method: &str, args: &str) -> String {
                     id: a.id,
                     label: a.label,
                 });
+            }
+            r#"{"ok":true}"#.into()
+        }
+        "insets" => {
+            // Screen pixels; anything above a quarter of a tall screen is not a bar.
+            INSET_TOP.store(a.top.min(1000), Ordering::Relaxed);
+            INSET_BOTTOM.store(a.bottom.min(1000), Ordering::Relaxed);
+            ENV_CHANGED.store(true, Ordering::Relaxed);
+            r#"{"ok":true}"#.into()
+        }
+        "text" => {
+            if (a.key == "label" || a.key == "city") && a.text.len() <= 1000 {
+                if let Ok(mut g) = TEXT_IN.lock() {
+                    g.push((a.key, a.text));
+                }
             }
             r#"{"ok":true}"#.into()
         }
