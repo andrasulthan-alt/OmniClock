@@ -1,0 +1,123 @@
+name: OmniClock 2 (Rust)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "rust/**"
+      - ".github/workflows/rust.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Rust
+        run: |
+          rustup toolchain install 1.97 --profile minimal -c clippy,rustfmt
+          rustup default 1.97
+
+      - name: Doto font (SIL OFL 1.1)
+        run: |
+          pip install fonttools
+          curl -fsSL --retry 3 -o /tmp/doto.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/doto/Doto%5BROND,wght%5D.ttf"
+          python assets/make-font.py /tmp/doto.ttf assets/doto.ttf
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Lints
+        run: cargo clippy --workspace --all-targets --features omniclock-app/shots -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace --features omniclock-app/shots
+
+      - name: Screens
+        run: cargo run --release -p omniclock-app --features shots --bin omniclock-shots -- ../shots dark
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: shots/*.png
+
+  apk:
+    needs: test
+    runs-on: ubuntu-24.04
+    env:
+      HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Rust for Android
+        run: |
+          rustup toolchain install 1.97 --profile minimal
+          rustup default 1.97
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk --version 4.1.2 --locked
+
+      - name: Doto font and widget previews
+        working-directory: rust
+        run: |
+          pip install fonttools
+          curl -fsSL --retry 3 -o /tmp/doto.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/doto/Doto%5BROND,wght%5D.ttf"
+          python assets/make-font.py /tmp/doto.ttf assets/doto.ttf
+          cargo run --release -p omniclock-app --features shots --bin omniclock-previews -- android/app/src/main/res/drawable-nodpi
+
+      - name: Build the Rust library
+        working-directory: rust
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: |
+          cargo ndk -t arm64-v8a --platform 26 -o android/app/src/main/jniLibs build --release -p omniclock-app --lib
+          LIB=android/app/src/main/jniLibs/arm64-v8a/libomniclock.so
+          ls -l "$LIB"
+          READELF=$(ls "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf)
+          "$READELF" -d "$LIB" | grep NEEDED
+          if "$READELF" -d "$LIB" | grep -q 'libc++_shared.so'; then
+            cp "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so android/app/src/main/jniLibs/arm64-v8a/
+          fi
+
+      - name: Build the APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+          if [ "$HAS_KEY" = "true" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > rust/android/keystore.jks
+            {
+              echo "storePassword=$KEYSTORE_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=$KEY_PASSWORD"
+            } > rust/android/keystore.properties
+          fi
+          ./gradlew -p rust/android :app:assembleRelease --no-daemon --stacktrace
+          rm -f rust/android/keystore.jks rust/android/keystore.properties
+          APK=$(ls rust/android/app/build/outputs/apk/release/*.apk | head -1)
+          cp "$APK" "OmniClock-2.0.0-rust-${GITHUB_SHA::7}.apk"
+          ls -l OmniClock-*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OmniClock-2.0.0-rust
+          path: OmniClock-*.apk
