@@ -305,38 +305,42 @@ component SectionTitle inherits Text {
     letter-spacing: 1.5px;
 }
 
+// A one-line text box. Tapping it opens Android's own text box, which handles every
+// keyboard and language; the typed text comes back into `text`.
 component Field inherits Rectangle {
     in property <string> placeholder;
-    in-out property <string> text <=> input.text;
-    callback edited(string);
-    callback accepted();
-    out property <bool> focused: input.has-focus;
+    in property <string> text;
+    in property <string> icon;
+    callback tapped();
     height: 52px;
     border-radius: 16px;
     background: Look.surface;
-    border-width: input.has-focus ? 1.5px : 0;
-    border-color: Look.sub;
-    public function focus-it() { input.focus(); }
-    if input.text == "": Text {
-        x: 18px;
-        text: root.placeholder;
-        font-size: 16px;
-        color: Look.faint;
-        vertical-alignment: center;
-        height: parent.height;
+    accessible-role: text-input;
+    accessible-label: root.placeholder;
+    accessible-value: root.text;
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 16px;
+        spacing: 10px;
+        if root.icon != "": Icon {
+            y: (parent.height - self.height) / 2;
+            name: root.icon;
+            size: 20px;
+            tint: Look.sub;
+        }
+        Text {
+            text: root.text == "" ? root.placeholder : root.text;
+            font-size: 16px;
+            color: root.text == "" ? Look.faint : Look.on;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
     }
-    input := TextInput {
-        x: 18px;
-        width: parent.width - 36px;
-        height: parent.height;
-        font-size: 16px;
-        color: Look.on;
-        selection-background-color: Look.red-soft;
-        vertical-alignment: center;
-        single-line: true;
-        edited => { root.edited(self.text); }
-        accepted => { root.accepted(); }
-    }
+    states [
+        pressed when ta.pressed: { background: Look.high; }
+    ]
+    ta := TouchArea { clicked => { root.tapped(); } }
 }
 
 component Key inherits Rectangle {
@@ -369,6 +373,7 @@ export component AppWindow inherits Window {
     preferred-width: 390px;
     preferred-height: 844px;
     default-font-size: 16px;
+    default-font-family: "Inter";
 
     // Which screen: 0 alarm, 1 clock, 2 timer, 3 stopwatch.
     in-out property <int> tab: 1;
@@ -407,7 +412,10 @@ export component AppWindow inherits Window {
     // World clock picker
     in-out property <bool> picker-open;
     in property <[CityRow]> picker-results;
+    in-out property <string> picker-query;
     callback picker-search(string);
+    // Ask Android for text: which field ("label" or "city") and its current text.
+    callback edit-text(string, string);
     callback city-add(string);
     callback city-remove(string);
 
@@ -467,8 +475,11 @@ export component AppWindow inherits Window {
         return (n < 10 ? "0" : "") + n;
     }
 
-    property <length> top-inset: root.safe-area-insets.top;
-    property <length> bottom-inset: root.safe-area-insets.bottom;
+    // Room for the status bar and the navigation bar, from Android.
+    in property <length> inset-top;
+    in property <length> inset-bottom;
+    property <length> top-inset: root.inset-top;
+    property <length> bottom-inset: root.inset-bottom;
     property <bool> overlay: root.editor-open || root.picker-open || root.settings-open || root.ring-open;
 
     keys := FocusScope {
@@ -595,6 +606,7 @@ export component AppWindow inherits Window {
                             icon: "globe";
                             label: "Add city";
                             clicked => {
+                                root.picker-query = "";
                                 root.picker-search("");
                                 root.picker-open = true;
                             }
@@ -811,25 +823,13 @@ export component AppWindow inherits Window {
                     back => { root.editor-open = false; }
                     action => { root.edit-save(); }
                 }
-                edflick := Flickable {
-                    // The on-screen keyboard covers the bottom of the editor. Leave room
-                    // for it and scroll the label field into view when it is typed in.
-                    property <length> kb: root.virtual-keyboard-size.height;
-                    function reveal() {
-                        if (label-field.focused && self.kb > 0) {
-                            let need = label-field.y + label-field.height + 24px - (self.height - self.kb);
-                            if (-self.content-y < need) {
-                                self.content-y = -need;
-                            }
-                        }
-                    }
-                    changed kb => { self.reveal(); }
+                Flickable {
                     vertical-stretch: 1;
                     content-height: ed.preferred-height;
                     ed := VerticalLayout {
                         alignment: start;
                         padding: 16px;
-                        padding-bottom: max(40px + root.bottom-inset, edflick.kb + 24px);
+                        padding-bottom: 40px + root.bottom-inset;
                         spacing: 18px;
                         HorizontalLayout {
                             alignment: center;
@@ -908,10 +908,10 @@ export component AppWindow inherits Window {
                             color: Look.sub;
                         }
                         SectionTitle { text: "LABEL"; }
-                        label-field := Field {
+                        Field {
                             placeholder: "Wake up, gym, medicine…";
-                            text <=> root.edit-label;
-                            changed focused => { edflick.reveal(); }
+                            text: root.edit-label;
+                            tapped => { root.edit-text("label", root.edit-label); }
                         }
                         Card {
                             height: opts.preferred-height;
@@ -966,10 +966,11 @@ export component AppWindow inherits Window {
                     padding-left: 14px;
                     padding-right: 14px;
                     padding-bottom: 10px;
-                    search := Field {
+                    Field {
                         placeholder: "Search cities";
-                        edited(t) => { root.picker-search(t); }
-                        init => { self.focus-it(); }
+                        icon: "search";
+                        text: root.picker-query;
+                        tapped => { root.edit-text("city", root.picker-query); }
                     }
                 }
                 Flickable {
@@ -977,7 +978,7 @@ export component AppWindow inherits Window {
                     content-height: res.preferred-height;
                     res := VerticalLayout {
                         alignment: start;
-                        padding-bottom: max(20px + root.bottom-inset, root.virtual-keyboard-size.height + 20px);
+                        padding-bottom: 20px + root.bottom-inset;
                         for c in root.picker-results: Rectangle {
                             height: 60px;
                             HorizontalLayout {
@@ -1049,7 +1050,7 @@ export component AppWindow inherits Window {
                                     font-size: 14px; color: Look.sub; wrap: word-wrap;
                                 }
                                 Text {
-                                    text: "Based on Clock by BlackyHawky. Free software under the GNU GPL 3.0. Doto font by Óliver Lalan, SIL Open Font License 1.1.";
+                                    text: "Based on Clock by BlackyHawky. Free software under the GNU GPL 3.0. Fonts: Doto by Óliver Lalan and Inter by Rasmus Andersson, SIL Open Font License 1.1.";
                                     font-size: 14px; color: Look.sub; wrap: word-wrap;
                                 }
                                 Rectangle { height: 6px; }
