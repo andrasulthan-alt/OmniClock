@@ -1,0 +1,277 @@
+// OmniClock look: black (or white), neutral grays, one red accent, dot-matrix digits.
+
+import "../../assets/doto.ttf";
+
+export global Look {
+    in-out property <bool> dark: true;
+    out property <color> bg: dark ? #000000 : #f2f2f2;
+    out property <color> surface: dark ? #1b1b1d : #ffffff;
+    out property <color> high: dark ? #2e2e30 : #e4e4e7;
+    out property <color> line: dark ? #2a2a2d : #dcdce0;
+    out property <color> red: dark ? #e8302e : #d71921;
+    out property <color> red-soft: dark ? #3a1414 : #fbe1e1;
+    out property <color> red-text: dark ? #ff8a86 : #b3141b;
+    out property <color> on: dark ? #f2f2f2 : #111111;
+    out property <color> on-red: #ffffff;
+    out property <color> sub: dark ? #9a9a9e : #6b6b70;
+    out property <color> faint: dark ? #5c5c60 : #a1a1a6;
+    out property <color> scrim: dark ? #000000d0 : #00000070;
+    out property <string> dots: "Doto";
+}
+
+// Line icons drawn on a 24 × 24 grid.
+export component Icon inherits Rectangle {
+    in property <string> name;
+    in property <color> tint: Look.on;
+    in property <length> size: 24px;
+    property <length> stroke: max(1.5px, self.size / 12);
+    width: self.size;
+    height: self.size;
+
+    if root.name == "alarm": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M20 13 A8 8 0 1 1 4 13 A8 8 0 1 1 20 13 Z M12 9 L12 13 L14.5 15 M3.5 6.5 L6.5 3.5 M20.5 6.5 L17.5 3.5";
+    }
+    if root.name == "clock": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 Z M12 7 L12 12 L15.5 14";
+    }
+    if root.name == "timer": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M6 3 L18 3 M6 21 L18 21 M7.5 3 C7.5 9 12 9 12 12 C12 15 7.5 15 7.5 21 M16.5 3 C16.5 9 12 9 12 12 C12 15 16.5 15 16.5 21";
+    }
+    if root.name == "stopwatch": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M20 14 A8 8 0 1 1 4 14 A8 8 0 1 1 20 14 Z M12 14 L12 10 M9.5 2.5 L14.5 2.5 M12 2.5 L12 6 M18.5 6.5 L20 5";
+    }
+    if root.name == "settings": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M3 7 L7.5 7 M12.5 7 L21 7 M12.5 7 A2.5 2.5 0 1 1 7.5 7 A2.5 2.5 0 1 1 12.5 7 Z M3 17 L11.5 17 M16.5 17 L21 17 M16.5 17 A2.5 2.5 0 1 1 11.5 17 A2.5 2.5 0 1 1 16.5 17 Z";
+    }
+    if root.name == "plus": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke * 1.2; fill: transparent;
+        commands: "M12 5 L12 19 M5 12 L19 12";
+    }
+    if root.name == "play": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        fill: root.tint; stroke: root.tint; stroke-width: root.stroke * 0.6;
+        commands: "M8 5 L19 12 L8 19 Z";
+    }
+    if root.name == "pause": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke * 1.6; fill: transparent;
+        commands: "M8.5 5 L8.5 19 M15.5 5 L15.5 19";
+    }
+    if root.name == "flag": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M5 21 L5 4 L18 4 L15 8.5 L18 13 L5 13";
+    }
+    if root.name == "reset": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M4.5 12 A7.5 7.5 0 1 0 6.7 6.7 M4.5 3.5 L4.5 8 L9 8";
+    }
+    if root.name == "globe": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 Z M3 12 L21 12 M12 3 C8 7 8 17 12 21 M12 3 C16 7 16 17 12 21";
+    }
+    if root.name == "trash": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M4 7 L20 7 M9 7 L9 4 L15 4 L15 7 M6 7 L7 20 L17 20 L18 7";
+    }
+    if root.name == "close": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M6 6 L18 18 M18 6 L6 18";
+    }
+    if root.name == "back": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M15 5 L8 12 L15 19";
+    }
+    if root.name == "up": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M6 15 L12 9 L18 15";
+    }
+    if root.name == "down": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M6 9 L12 15 L18 9";
+    }
+    if root.name == "search": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M17 10.5 A6.5 6.5 0 1 1 4 10.5 A6.5 6.5 0 1 1 17 10.5 Z M15.5 15.5 L20 20";
+    }
+    if root.name == "check": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke * 1.2; fill: transparent;
+        commands: "M5 12.5 L10 17.5 L19 7";
+    }
+    if root.name == "snooze": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M4 6 L10 6 L4 13 L10 13 M13 11 L20 11 L13 19 L20 19";
+    }
+    if root.name == "skip": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M5 6 L13 12 L5 18 Z M18 6 L18 18";
+    }
+    if root.name == "music": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M9 18 A2.5 2.5 0 1 1 4 18 A2.5 2.5 0 1 1 9 18 Z M9 18 L9 5 L19 3 L19 15 M19 15 A2.5 2.5 0 1 1 14 15 A2.5 2.5 0 1 1 19 15 Z";
+    }
+    if root.name == "vibrate": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M8 4 L16 4 L16 20 L8 20 Z M4 8 L4 16 M20 8 L20 16";
+    }
+    if root.name == "backspace": Path {
+        width: 100%; height: 100%; viewbox-width: 24; viewbox-height: 24;
+        stroke: root.tint; stroke-width: root.stroke; fill: transparent;
+        commands: "M8 5 L21 5 L21 19 L8 19 L2 12 Z M11 9 L17 15 M17 9 L11 15";
+    }
+}
+
+// Round icon button.
+export component IconButton inherits Rectangle {
+    in property <string> icon;
+    in property <string> kind: "plain"; // plain | gray | red | soft
+    in property <length> size: 48px;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback clicked();
+    width: self.size;
+    height: self.size;
+    border-radius: self.size / 2;
+    opacity: root.enabled ? 1 : 0.35;
+    background: root.kind == "red" ? Look.red : root.kind == "gray" ? Look.high : root.kind == "soft" ? Look.red-soft : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    Icon {
+        name: root.icon;
+        size: root.size * 0.46;
+        tint: root.kind == "red" ? Look.on-red : root.kind == "soft" ? Look.red-text : Look.on;
+    }
+    states [
+        pressed when ta.pressed && root.enabled: { opacity: 0.7; }
+    ]
+    ta := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Switch inherits Rectangle {
+    in-out property <bool> checked;
+    in property <string> label;
+    callback toggled(bool);
+    width: 52px;
+    height: 32px;
+    border-radius: 16px;
+    background: root.checked ? Look.red : Look.high;
+    border-width: root.checked ? 0 : 2px;
+    border-color: Look.faint;
+    accessible-role: checkbox;
+    accessible-checked: root.checked;
+    accessible-label: root.label;
+    animate background { duration: 150ms; }
+    knob := Rectangle {
+        width: root.checked ? 24px : 16px;
+        height: self.width;
+        border-radius: self.width / 2;
+        y: (parent.height - self.height) / 2;
+        x: root.checked ? parent.width - self.width - 4px : 8px;
+        background: root.checked ? #ffffff : Look.faint;
+        animate x, width { duration: 150ms; easing: ease-out; }
+    }
+    TouchArea {
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+}
+
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    in property <length> min-w: 0px;
+    callback clicked();
+    height: 36px;
+    min-width: max(root.min-w, t.preferred-width + 28px);
+    border-radius: 18px;
+    background: root.selected ? Look.red : Look.high;
+    accessible-role: button;
+    accessible-label: root.text;
+    t := Text {
+        text: root.text;
+        font-size: 14px;
+        font-weight: 600;
+        color: root.selected ? Look.on-red : Look.on;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+// Small pill button with text.
+export component TextButton inherits Rectangle {
+    in property <string> text;
+    in property <string> kind: "gray"; // gray | red | soft | plain
+    in property <length> h: 48px;
+    callback clicked();
+    height: root.h;
+    min-width: t.preferred-width + 40px;
+    border-radius: root.h / 2;
+    background: root.kind == "red" ? Look.red : root.kind == "soft" ? Look.red-soft : root.kind == "plain" ? transparent : Look.high;
+    accessible-role: button;
+    accessible-label: root.text;
+    states [
+        pressed when ta.pressed: { opacity: 0.7; }
+    ]
+    t := Text {
+        text: root.text;
+        font-size: 16px;
+        font-weight: 600;
+        color: root.kind == "red" ? Look.on-red : root.kind == "soft" ? Look.red-text : Look.on;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component Card inherits Rectangle {
+    background: Look.surface;
+    border-radius: 24px;
+}
+
+// A ring of 60 dots; the first `progress` part is red.
+export component DotRing inherits Rectangle {
+    in property <float> progress;
+    in property <length> dot: 6px;
+    property <length> r: min(self.width, self.height) / 2 - self.dot;
+    for i in 60: Rectangle {
+        property <angle> a: i * 6deg;
+        property <bool> lit: i < root.progress * 60 - 0.0001;
+        property <length> d: Math.mod(i, 5) == 0 ? root.dot * 1.35 : root.dot;
+        width: self.d;
+        height: self.d;
+        border-radius: self.d / 2;
+        x: root.width / 2 + root.r * Math.sin(self.a) - self.d / 2;
+        y: root.height / 2 - root.r * Math.cos(self.a) - self.d / 2;
+        background: self.lit ? Look.red : Look.high;
+    }
+}

@@ -1,0 +1,1193 @@
+import { Look, Icon, IconButton, Switch, Chip, TextButton, Card, DotRing } from "theme.slint";
+export { Look }
+
+export struct AlarmRow {
+    id: int,
+    time: string,
+    ampm: string,
+    label: string,
+    days: string,
+    enabled: bool,
+    note: string,
+}
+
+export struct CityRow {
+    id: string,
+    name: string,
+    sub: string,
+    time: string,
+    ampm: string,
+}
+
+export struct LapRow {
+    num: string,
+    lap: string,
+    total: string,
+}
+
+component Header inherits Rectangle {
+    in property <string> title;
+    in property <bool> show-settings: true;
+    callback settings();
+    height: 64px;
+    HorizontalLayout {
+        padding-left: 22px;
+        padding-right: 10px;
+        alignment: space-between;
+        Text {
+            text: root.title;
+            font-size: 26px;
+            color: Look.on;
+            vertical-alignment: center;
+        }
+        if root.show-settings: IconButton {
+            y: (parent.height - self.height) / 2;
+            icon: "settings";
+            label: "Settings";
+            clicked => { root.settings(); }
+        }
+    }
+}
+
+component SubPageHeader inherits Rectangle {
+    in property <string> title;
+    in property <string> action-icon;
+    in property <string> action-label;
+    callback back();
+    callback action();
+    height: 64px;
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 10px;
+        spacing: 4px;
+        IconButton {
+            y: (parent.height - self.height) / 2;
+            icon: "back";
+            label: "Back";
+            clicked => { root.back(); }
+        }
+        Text {
+            text: root.title;
+            font-size: 22px;
+            color: Look.on;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if root.action-icon != "": IconButton {
+            y: (parent.height - self.height) / 2;
+            icon: root.action-icon;
+            kind: "red";
+            size: 44px;
+            label: root.action-label;
+            clicked => { root.action(); }
+        }
+    }
+}
+
+component NavItem inherits Rectangle {
+    in property <string> icon;
+    in property <string> text;
+    in property <bool> active;
+    callback clicked();
+    accessible-role: tab;
+    accessible-label: root.text;
+    VerticalLayout {
+        alignment: start;
+        spacing: 4px;
+        padding-top: 10px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 60px;
+                height: 32px;
+                border-radius: 16px;
+                background: root.active ? Look.red-soft : transparent;
+                Icon {
+                    name: root.icon;
+                    size: 22px;
+                    tint: root.active ? Look.red : Look.on;
+                }
+            }
+        }
+        Text {
+            text: root.text;
+            font-size: 12px;
+            font-weight: 600;
+            color: root.active ? Look.red : Look.on;
+            horizontal-alignment: center;
+        }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+component AlarmCard inherits Card {
+    in property <AlarmRow> data;
+    callback open(int);
+    callback toggled(int, bool);
+    height: lay.preferred-height;
+    TouchArea { clicked => { root.open(root.data.id); } }
+    lay := VerticalLayout {
+        padding: 18px;
+        padding-top: 14px;
+        spacing: 4px;
+        Text {
+            text: root.data.label == "" ? "Alarm" : root.data.label;
+            font-size: 14px;
+            color: Look.sub;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            HorizontalLayout {
+                spacing: 6px;
+                horizontal-stretch: 1;
+                Text {
+                    text: root.data.time;
+                    font-family: Look.dots;
+                    font-size: 46px;
+                    color: root.data.enabled ? Look.on : Look.faint;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.data.ampm;
+                    font-size: 15px;
+                    font-weight: 600;
+                    color: root.data.enabled ? Look.on : Look.faint;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+            }
+            Switch {
+                y: (parent.height - self.height) / 2;
+                checked: root.data.enabled;
+                label: "Alarm on";
+                toggled(on) => { root.toggled(root.data.id, on); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            Text {
+                text: root.data.days;
+                font-size: 14px;
+                color: root.data.enabled ? Look.on : Look.faint;
+            }
+            Text {
+                text: root.data.note;
+                font-size: 14px;
+                color: Look.red;
+                horizontal-stretch: 1;
+                horizontal-alignment: right;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+component CityCard inherits Card {
+    in property <CityRow> data;
+    callback remove(string);
+    height: 84px;
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 6px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text { text: root.data.name; font-size: 18px; color: Look.on; overflow: elide; }
+            Text { text: root.data.sub; font-size: 13px; color: Look.sub; overflow: elide; }
+        }
+        Text {
+            text: root.data.time;
+            font-family: Look.dots;
+            font-size: 36px;
+            color: Look.on;
+            vertical-alignment: center;
+        }
+        if root.data.ampm != "": Text {
+            text: root.data.ampm;
+            font-size: 13px;
+            font-weight: 600;
+            color: Look.on;
+            vertical-alignment: center;
+        }
+        IconButton {
+            y: (parent.height - self.height) / 2;
+            icon: "close";
+            size: 40px;
+            label: "Remove " + root.data.name;
+            clicked => { root.remove(root.data.id); }
+        }
+    }
+}
+
+component Spinner inherits Rectangle {
+    in-out property <int> value;
+    in property <int> count: 60;
+    in property <string> text;
+    in property <string> name;
+    callback edited();
+    property <length> anchor;
+    width: 128px;
+    height: lay.preferred-height;
+    function step(d: int) {
+        root.value = Math.mod(root.value + d + root.count, root.count);
+        root.edited();
+    }
+    lay := VerticalLayout {
+        alignment: center;
+        spacing: 2px;
+        HorizontalLayout {
+            alignment: center;
+            IconButton { icon: "up"; size: 44px; label: "More " + root.name; clicked => { root.step(1); } }
+        }
+        Rectangle {
+            height: 92px;
+            border-radius: 20px;
+            background: Look.surface;
+            Text {
+                text: root.text;
+                font-family: Look.dots;
+                font-size: 72px;
+                color: Look.on;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            TouchArea {
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down) {
+                        root.anchor = self.mouse-y;
+                    }
+                }
+                moved => {
+                    if (self.mouse-y - root.anchor > 22px) {
+                        root.anchor = self.mouse-y;
+                        root.step(-1);
+                    } else if (root.anchor - self.mouse-y > 22px) {
+                        root.anchor = self.mouse-y;
+                        root.step(1);
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: center;
+            IconButton { icon: "down"; size: 44px; label: "Less " + root.name; clicked => { root.step(-1); } }
+        }
+    }
+}
+
+component SettingRow inherits Rectangle {
+    in property <string> title;
+    in property <string> sub;
+    min-height: 56px;
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text { text: root.title; font-size: 16px; color: Look.on; wrap: word-wrap; }
+            if root.sub != "": Text { text: root.sub; font-size: 13px; color: Look.sub; wrap: word-wrap; }
+        }
+        @children
+    }
+}
+
+component SectionTitle inherits Text {
+    font-size: 13px;
+    font-weight: 700;
+    color: Look.red;
+    letter-spacing: 1px;
+}
+
+component Field inherits Rectangle {
+    in property <string> placeholder;
+    in-out property <string> text <=> input.text;
+    callback edited(string);
+    callback accepted();
+    height: 52px;
+    border-radius: 16px;
+    background: Look.surface;
+    border-width: input.has-focus ? 2px : 0;
+    border-color: Look.red;
+    public function focus-it() { input.focus(); }
+    if input.text == "": Text {
+        x: 18px;
+        text: root.placeholder;
+        font-size: 16px;
+        color: Look.faint;
+        vertical-alignment: center;
+        height: parent.height;
+    }
+    input := TextInput {
+        x: 18px;
+        width: parent.width - 36px;
+        height: parent.height;
+        font-size: 16px;
+        color: Look.on;
+        selection-background-color: Look.red-soft;
+        vertical-alignment: center;
+        single-line: true;
+        edited => { root.edited(self.text); }
+        accepted => { root.accepted(); }
+    }
+}
+
+component Key inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> soft;
+    callback clicked();
+    width: 76px;
+    height: 76px;
+    border-radius: 38px;
+    background: root.soft ? Look.red-soft : Look.high;
+    accessible-role: button;
+    accessible-label: root.label != "" ? root.label : root.text;
+    states [
+        pressed when ta.pressed: { opacity: 0.7; }
+    ]
+    if root.icon == "": Text {
+        text: root.text;
+        font-size: 30px;
+        color: root.soft ? Look.red-text : Look.on;
+    }
+    if root.icon != "": Icon { name: root.icon; size: 28px; tint: Look.red-text; }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component AppWindow inherits Window {
+    title: "OmniClock";
+    background: Look.bg;
+    preferred-width: 390px;
+    preferred-height: 844px;
+    default-font-size: 16px;
+
+    // Which screen: 0 alarm, 1 clock, 2 timer, 3 stopwatch.
+    in-out property <int> tab: 1;
+    in property <bool> is24: true;
+    in property <string> version: "2.0.0";
+
+    // Clock
+    in property <string> now-time: "13:03";
+    in property <string> now-ampm;
+    in property <string> now-date: "Thursday, October 8";
+    in property <string> next-alarm;
+    in property <[CityRow]> cities;
+
+    // Alarms
+    in property <[AlarmRow]> alarms;
+    callback alarm-toggled(int, bool);
+    callback alarm-open(int);
+
+    // Alarm editor
+    in-out property <bool> editor-open;
+    in-out property <int> edit-id;
+    in-out property <int> edit-hour: 7;
+    in-out property <int> edit-minute: 0;
+    in-out property <int> edit-days;
+    in-out property <string> edit-label;
+    in-out property <bool> edit-vibrate: true;
+    in property <string> edit-sound: "Default";
+    in property <bool> edit-skipping;
+    in property <string> edit-preview;
+    callback edit-changed();
+    callback edit-save();
+    callback edit-delete();
+    callback edit-skip();
+    callback edit-pick-sound();
+
+    // World clock picker
+    in-out property <bool> picker-open;
+    in property <[CityRow]> picker-results;
+    callback picker-search(string);
+    callback city-add(string);
+    callback city-remove(string);
+
+    // Timer: 0 enter time, 1 running, 2 paused, 3 finished
+    in property <int> timer-state;
+    in property <string> timer-entry: "00h 00m 00s";
+    in property <bool> timer-entry-empty: true;
+    in property <string> timer-text: "05:00";
+    in property <float> timer-progress;
+    callback timer-key(string);
+    callback timer-start();
+    callback timer-pause();
+    callback timer-resume();
+    callback timer-reset();
+    callback timer-plus();
+
+    // Stopwatch
+    in property <bool> sw-running;
+    in property <bool> sw-started;
+    in property <string> sw-main: "00:00";
+    in property <string> sw-hund: "00";
+    in property <float> sw-progress;
+    in property <[LapRow]> laps;
+    callback sw-start();
+    callback sw-pause();
+    callback sw-reset();
+    callback sw-lap();
+
+    // Settings
+    in-out property <bool> settings-open;
+    in property <int> set-theme; // 0 system, 1 dark, 2 light
+    in property <int> set-snooze: 10;
+    in property <int> set-silence: 10;
+    in property <bool> set-vibrate: true;
+    in property <int> set-crescendo;
+    callback set-theme-to(int);
+    callback set-snooze-to(int);
+    callback set-silence-to(int);
+    callback set-vibrate-to(bool);
+    callback set-crescendo-to(int);
+    callback open-url(string);
+
+    // Ringing
+    in property <bool> ring-open;
+    in property <string> ring-kind: "alarm";
+    in property <string> ring-label;
+    callback ring-dismiss();
+    callback ring-snooze();
+
+    // Short message at the bottom
+    in property <string> toast;
+
+    // Android back button: close the top-most layer.
+    function back() -> bool {
+        if (root.ring-open) { return true; }
+        if (root.picker-open) { root.picker-open = false; return true; }
+        if (root.editor-open) { root.editor-open = false; return true; }
+        if (root.settings-open) { root.settings-open = false; return true; }
+        return false;
+    }
+
+    function two(n: int) -> string {
+        return (n < 10 ? "0" : "") + n;
+    }
+
+    property <length> top-inset: root.safe-area-insets.top;
+    property <length> bottom-inset: root.safe-area-insets.bottom;
+    property <bool> overlay: root.editor-open || root.picker-open || root.settings-open || root.ring-open;
+
+    keys := FocusScope {
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if (e.text == Key.Back || e.text == Key.Escape) {
+                if (root.back()) { return accept; }
+            }
+            return reject;
+        }
+
+        // ── Main screens ───────────────────────────────────────────────
+        main := Rectangle {
+            visible: !root.overlay;
+            VerticalLayout {
+                padding-top: root.top-inset;
+                Rectangle {
+                    vertical-stretch: 1;
+
+                    // Alarm
+                    if root.tab == 0: Rectangle {
+                        VerticalLayout {
+                            Header { title: "Alarm"; settings => { root.settings-open = true; } }
+                            if root.alarms.length == 0: VerticalLayout {
+                                alignment: center;
+                                vertical-stretch: 1;
+                                spacing: 8px;
+                                Text { text: "No alarms"; font-size: 20px; color: Look.on; horizontal-alignment: center; }
+                                Text { text: "Tap + to add one."; font-size: 15px; color: Look.sub; horizontal-alignment: center; }
+                            }
+                            if root.alarms.length > 0: Flickable {
+                                vertical-stretch: 1;
+                                content-height: alarm-list.preferred-height;
+                                alarm-list := VerticalLayout {
+                                    padding-left: 14px;
+                                    padding-right: 14px;
+                                    padding-bottom: 110px;
+                                    spacing: 12px;
+                                    alignment: start;
+                                    for a in root.alarms: AlarmCard {
+                                        data: a;
+                                        open(id) => { root.alarm-open(id); }
+                                        toggled(id, on) => { root.alarm-toggled(id, on); }
+                                    }
+                                }
+                            }
+                        }
+                        IconButton {
+                            x: (parent.width - self.width) / 2;
+                            y: parent.height - self.height - 18px;
+                            size: 68px;
+                            kind: "red";
+                            icon: "plus";
+                            label: "Add alarm";
+                            clicked => { root.alarm-open(0); }
+                        }
+                    }
+
+                    // Clock
+                    if root.tab == 1: Rectangle {
+                        VerticalLayout {
+                            Header { title: "Clock"; settings => { root.settings-open = true; } }
+                            Flickable {
+                                vertical-stretch: 1;
+                                content-height: clock-list.preferred-height;
+                                clock-list := VerticalLayout {
+                                    alignment: start;
+                                    padding-bottom: 110px;
+                                    spacing: 12px;
+                                    HorizontalLayout {
+                                        alignment: center;
+                                        padding-top: 20px;
+                                        spacing: 8px;
+                                        Text {
+                                            text: root.now-time;
+                                            font-family: Look.dots;
+                                            font-size: 88px;
+                                            color: Look.on;
+                                        }
+                                        if root.now-ampm != "": Text {
+                                            text: root.now-ampm;
+                                            font-size: 18px;
+                                            font-weight: 700;
+                                            color: Look.on;
+                                            vertical-alignment: bottom;
+                                        }
+                                    }
+                                    Text {
+                                        text: root.now-date;
+                                        font-size: 16px;
+                                        font-weight: 700;
+                                        color: Look.on;
+                                        horizontal-alignment: center;
+                                    }
+                                    if root.next-alarm != "": Text {
+                                        text: root.next-alarm;
+                                        font-size: 14px;
+                                        color: Look.sub;
+                                        horizontal-alignment: center;
+                                    }
+                                    Rectangle { height: 18px; }
+                                    if root.cities.length == 0: Text {
+                                        text: "Add cities with the globe button.";
+                                        font-size: 14px;
+                                        color: Look.faint;
+                                        horizontal-alignment: center;
+                                    }
+                                    for c in root.cities: HorizontalLayout {
+                                        padding-left: 14px;
+                                        padding-right: 14px;
+                                        CityCard {
+                                            data: c;
+                                            remove(id) => { root.city-remove(id); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        IconButton {
+                            x: (parent.width - self.width) / 2;
+                            y: parent.height - self.height - 18px;
+                            size: 68px;
+                            kind: "red";
+                            icon: "globe";
+                            label: "Add city";
+                            clicked => {
+                                root.picker-search("");
+                                root.picker-open = true;
+                            }
+                        }
+                    }
+
+                    // Timer
+                    if root.tab == 2: Rectangle {
+                        VerticalLayout {
+                            Header { title: "Timer"; settings => { root.settings-open = true; } }
+                            if root.timer-state == 0: VerticalLayout {
+                                vertical-stretch: 1;
+                                alignment: start;
+                                spacing: 0;
+                                padding-top: 24px;
+                                Text {
+                                    text: root.timer-entry;
+                                    font-family: Look.dots;
+                                    font-size: 50px;
+                                    color: root.timer-entry-empty ? Look.faint : Look.on;
+                                    horizontal-alignment: center;
+                                }
+                                Rectangle { height: 30px; }
+                                HorizontalLayout {
+                                    alignment: center;
+                                    GridLayout {
+                                        spacing: 14px;
+                                        Row {
+                                            for k in ["1", "2", "3"]: Key { text: k; clicked => { root.timer-key(k); } }
+                                        }
+                                        Row {
+                                            for k in ["4", "5", "6"]: Key { text: k; clicked => { root.timer-key(k); } }
+                                        }
+                                        Row {
+                                            for k in ["7", "8", "9"]: Key { text: k; clicked => { root.timer-key(k); } }
+                                        }
+                                        Row {
+                                            Key { text: "00"; soft: true; clicked => { root.timer-key("00"); } }
+                                            Key { text: "0"; clicked => { root.timer-key("0"); } }
+                                            Key { icon: "backspace"; soft: true; label: "Delete"; clicked => { root.timer-key("del"); } }
+                                        }
+                                    }
+                                }
+                            }
+                            if root.timer-state != 0: VerticalLayout {
+                                vertical-stretch: 1;
+                                alignment: start;
+                                padding-top: 28px;
+                                HorizontalLayout {
+                                    alignment: center;
+                                    Rectangle {
+                                        width: min(300px, root.width - 60px);
+                                        height: self.width;
+                                        DotRing { width: 100%; height: 100%; progress: root.timer-progress; dot: 7px; }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            spacing: 10px;
+                                            Text {
+                                                text: root.timer-text;
+                                                font-family: Look.dots;
+                                                font-size: 56px;
+                                                color: root.timer-state == 3 ? Look.red : Look.on;
+                                                horizontal-alignment: center;
+                                            }
+                                            if root.timer-state == 2: Text {
+                                                text: "Paused";
+                                                font-size: 14px;
+                                                color: Look.sub;
+                                                horizontal-alignment: center;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        // Buttons
+                        HorizontalLayout {
+                            y: parent.height - 86px;
+                            height: 68px;
+                            alignment: center;
+                            spacing: 34px;
+                            if root.timer-state != 0: IconButton {
+                                y: 10px; size: 50px; kind: "gray"; icon: "reset"; label: "Reset";
+                                clicked => { root.timer-reset(); }
+                            }
+                            IconButton {
+                                size: 68px;
+                                kind: "red";
+                                icon: root.timer-state == 1 ? "pause" : "play";
+                                label: root.timer-state == 1 ? "Pause" : "Start";
+                                enabled: root.timer-state != 0 || !root.timer-entry-empty;
+                                clicked => {
+                                    if (root.timer-state == 0) { root.timer-start(); }
+                                    else if (root.timer-state == 1) { root.timer-pause(); }
+                                    else if (root.timer-state == 2) { root.timer-resume(); }
+                                    else { root.timer-reset(); }
+                                }
+                            }
+                            if root.timer-state != 0: TextButton {
+                                y: 10px; h: 50px; text: "+1:00";
+                                clicked => { root.timer-plus(); }
+                            }
+                        }
+                    }
+
+                    // Stopwatch
+                    if root.tab == 3: Rectangle {
+                        VerticalLayout {
+                            Header { title: "Stopwatch"; settings => { root.settings-open = true; } }
+                            VerticalLayout {
+                                vertical-stretch: 1;
+                                alignment: start;
+                                padding-top: 28px;
+                                spacing: 20px;
+                                HorizontalLayout {
+                                    alignment: center;
+                                    Rectangle {
+                                        width: min(280px, root.width - 80px);
+                                        height: self.width;
+                                        DotRing { width: 100%; height: 100%; progress: root.sw-progress; dot: 6px; }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            spacing: 6px;
+                                            Text {
+                                                text: root.sw-main;
+                                                font-family: Look.dots;
+                                                font-size: 60px;
+                                                color: Look.on;
+                                                horizontal-alignment: center;
+                                            }
+                                            Text {
+                                                text: root.sw-hund;
+                                                font-family: Look.dots;
+                                                font-size: 28px;
+                                                color: Look.sub;
+                                                horizontal-alignment: center;
+                                            }
+                                        }
+                                    }
+                                }
+                                Flickable {
+                                    vertical-stretch: 1;
+                                    content-height: lap-list.preferred-height;
+                                    lap-list := VerticalLayout {
+                                        padding-left: 32px;
+                                        padding-right: 32px;
+                                        padding-bottom: 100px;
+                                        alignment: start;
+                                        for l in root.laps: Rectangle {
+                                            height: 44px;
+                                            HorizontalLayout {
+                                                Text { text: "Lap " + l.num; font-size: 15px; color: Look.sub; vertical-alignment: center; horizontal-stretch: 1; }
+                                                Text { text: l.lap; font-family: Look.dots; font-size: 20px; color: Look.on; vertical-alignment: center; horizontal-stretch: 1; horizontal-alignment: center; }
+                                                Text { text: l.total; font-family: Look.dots; font-size: 20px; color: Look.sub; vertical-alignment: center; horizontal-stretch: 1; horizontal-alignment: right; }
+                                            }
+                                            Rectangle { y: parent.height - 1px; height: 1px; background: Look.line; }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            y: parent.height - 86px;
+                            height: 68px;
+                            alignment: center;
+                            spacing: 34px;
+                            IconButton {
+                                y: 10px; size: 50px; kind: "gray"; icon: "reset"; label: "Reset";
+                                enabled: root.sw-started && !root.sw-running;
+                                opacity: root.sw-started && !root.sw-running ? 1 : 0;
+                                clicked => { root.sw-reset(); }
+                            }
+                            IconButton {
+                                size: 68px;
+                                kind: "red";
+                                icon: root.sw-running ? "pause" : "play";
+                                label: root.sw-running ? "Pause" : "Start";
+                                clicked => {
+                                    if (root.sw-running) { root.sw-pause(); } else { root.sw-start(); }
+                                }
+                            }
+                            IconButton {
+                                y: 10px; size: 50px; kind: "gray"; icon: "flag"; label: "Lap";
+                                enabled: root.sw-running;
+                                opacity: root.sw-running ? 1 : 0;
+                                clicked => { root.sw-lap(); }
+                            }
+                        }
+                    }
+                }
+                // Bottom navigation
+                Rectangle {
+                    height: 78px + root.bottom-inset;
+                    background: Look.bg;
+                    Rectangle { y: 0; height: 1px; background: Look.line; }
+                    HorizontalLayout {
+                        padding-bottom: root.bottom-inset;
+                        NavItem { icon: "alarm"; text: "Alarm"; active: root.tab == 0; clicked => { root.tab = 0; } }
+                        NavItem { icon: "clock"; text: "Clock"; active: root.tab == 1; clicked => { root.tab = 1; } }
+                        NavItem { icon: "timer"; text: "Timer"; active: root.tab == 2; clicked => { root.tab = 2; } }
+                        NavItem { icon: "stopwatch"; text: "Stopwatch"; active: root.tab == 3; clicked => { root.tab = 3; } }
+                    }
+                }
+            }
+        }
+
+        // ── Alarm editor ───────────────────────────────────────────────
+        if root.editor-open && !root.ring-open: Rectangle {
+            background: Look.bg;
+            VerticalLayout {
+                padding-top: root.top-inset;
+                SubPageHeader {
+                    title: root.edit-id == 0 ? "New alarm" : "Edit alarm";
+                    action-icon: "check";
+                    action-label: "Save";
+                    back => { root.editor-open = false; }
+                    action => { root.edit-save(); }
+                }
+                Flickable {
+                    vertical-stretch: 1;
+                    content-height: ed.preferred-height;
+                    ed := VerticalLayout {
+                        alignment: start;
+                        padding: 16px;
+                        padding-bottom: 40px + root.bottom-inset;
+                        spacing: 18px;
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: 6px;
+                            Spinner {
+                                name: "hours";
+                                count: 24;
+                                value <=> root.edit-hour;
+                                text: root.is24 ? root.two(root.edit-hour)
+                                    : root.two(Math.mod(root.edit-hour, 12) == 0 ? 12 : Math.mod(root.edit-hour, 12));
+                                edited => { root.edit-changed(); }
+                            }
+                            Text {
+                                text: ":";
+                                font-family: Look.dots;
+                                font-size: 64px;
+                                color: Look.on;
+                                vertical-alignment: center;
+                            }
+                            Spinner {
+                                name: "minutes";
+                                count: 60;
+                                value <=> root.edit-minute;
+                                text: root.two(root.edit-minute);
+                                edited => { root.edit-changed(); }
+                            }
+                        }
+                        if !root.is24: HorizontalLayout {
+                            alignment: center;
+                            spacing: 10px;
+                            Chip {
+                                text: "AM"; min-w: 72px; selected: root.edit-hour < 12;
+                                clicked => { if (root.edit-hour >= 12) { root.edit-hour -= 12; root.edit-changed(); } }
+                            }
+                            Chip {
+                                text: "PM"; min-w: 72px; selected: root.edit-hour >= 12;
+                                clicked => { if (root.edit-hour < 12) { root.edit-hour += 12; root.edit-changed(); } }
+                            }
+                        }
+                        Text {
+                            text: root.edit-preview;
+                            font-size: 14px;
+                            color: Look.sub;
+                            horizontal-alignment: center;
+                        }
+                        SectionTitle { text: "REPEAT"; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            for d[i] in ["M", "T", "W", "T", "F", "S", "S"]: Rectangle {
+                                property <bool> on: Math.mod(floor(root.edit-days / pow(2, i)), 2) == 1;
+                                height: self.width;
+                                horizontal-stretch: 1;
+                                max-width: 46px;
+                                border-radius: self.width / 2;
+                                background: self.on ? Look.red : Look.high;
+                                accessible-role: checkbox;
+                                accessible-checked: self.on;
+                                accessible-label: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][i];
+                                Text {
+                                    text: d;
+                                    font-size: 15px;
+                                    font-weight: 700;
+                                    color: parent.on ? Look.on-red : Look.on;
+                                }
+                                TouchArea {
+                                    clicked => {
+                                        root.edit-days = parent.on ? root.edit-days - pow(2, i) : root.edit-days + pow(2, i);
+                                        root.edit-changed();
+                                    }
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Chip { text: "Once"; selected: root.edit-days == 0; clicked => { root.edit-days = 0; root.edit-changed(); } }
+                            Chip { text: "Weekdays"; selected: root.edit-days == 31; clicked => { root.edit-days = 31; root.edit-changed(); } }
+                            Chip { text: "Every day"; selected: root.edit-days == 127; clicked => { root.edit-days = 127; root.edit-changed(); } }
+                        }
+                        SectionTitle { text: "LABEL"; }
+                        Field {
+                            placeholder: "Wake up, gym, medicine…";
+                            text <=> root.edit-label;
+                        }
+                        Card {
+                            height: opts.preferred-height;
+                            opts := VerticalLayout {
+                                padding-top: 6px;
+                                padding-bottom: 6px;
+                                SettingRow {
+                                    title: "Vibrate";
+                                    Switch {
+                                        y: (parent.height - self.height) / 2;
+                                        checked <=> root.edit-vibrate;
+                                        label: "Vibrate";
+                                    }
+                                }
+                                Rectangle { height: 1px; background: Look.line; }
+                                SettingRow {
+                                    title: "Sound";
+                                    sub: root.edit-sound;
+                                    Icon { y: (parent.height - self.height) / 2; name: "music"; tint: Look.sub; }
+                                    TouchArea { clicked => { root.edit-pick-sound(); } }
+                                }
+                            }
+                        }
+                        if root.edit-id != 0: HorizontalLayout {
+                            spacing: 10px;
+                            alignment: center;
+                            if root.edit-days != 0: TextButton {
+                                text: root.edit-skipping ? "Ring next time" : "Skip next ring";
+                                clicked => { root.edit-skip(); }
+                            }
+                            TextButton {
+                                text: "Delete";
+                                kind: "soft";
+                                clicked => { root.edit-delete(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── City picker ────────────────────────────────────────────────
+        if root.picker-open && !root.ring-open: Rectangle {
+            background: Look.bg;
+            VerticalLayout {
+                padding-top: root.top-inset;
+                SubPageHeader {
+                    title: "Add a city";
+                    back => { root.picker-open = false; }
+                }
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    padding-bottom: 10px;
+                    search := Field {
+                        placeholder: "Search cities";
+                        edited(t) => { root.picker-search(t); }
+                        init => { self.focus-it(); }
+                    }
+                }
+                Flickable {
+                    vertical-stretch: 1;
+                    content-height: res.preferred-height;
+                    res := VerticalLayout {
+                        alignment: start;
+                        padding-bottom: 20px + root.bottom-inset;
+                        for c in root.picker-results: Rectangle {
+                            height: 60px;
+                            HorizontalLayout {
+                                padding-left: 22px;
+                                padding-right: 22px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    horizontal-stretch: 1;
+                                    Text { text: c.name; font-size: 17px; color: Look.on; overflow: elide; }
+                                    Text { text: c.sub; font-size: 13px; color: Look.sub; overflow: elide; }
+                                }
+                                Text { text: c.time; font-family: Look.dots; font-size: 26px; color: Look.sub; vertical-alignment: center; }
+                            }
+                            TouchArea {
+                                clicked => {
+                                    root.city-add(c.id);
+                                    root.picker-open = false;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Settings ───────────────────────────────────────────────────
+        if root.settings-open && !root.ring-open: Rectangle {
+            background: Look.bg;
+            VerticalLayout {
+                padding-top: root.top-inset;
+                SubPageHeader {
+                    title: "Settings";
+                    back => { root.settings-open = false; }
+                }
+                Flickable {
+                    vertical-stretch: 1;
+                    content-height: st.preferred-height;
+                    st := VerticalLayout {
+                        alignment: start;
+                        padding: 16px;
+                        padding-bottom: 40px + root.bottom-inset;
+                        spacing: 14px;
+                        SectionTitle { text: "LOOK"; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            Chip { text: "System"; selected: root.set-theme == 0; clicked => { root.set-theme-to(0); } }
+                            Chip { text: "Dark"; selected: root.set-theme == 1; clicked => { root.set-theme-to(1); } }
+                            Chip { text: "Light"; selected: root.set-theme == 2; clicked => { root.set-theme-to(2); } }
+                        }
+                        SectionTitle { text: "SNOOZE"; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            for m in [5, 10, 15, 30]: Chip {
+                                text: m + " min"; selected: root.set-snooze == m;
+                                clicked => { root.set-snooze-to(m); }
+                            }
+                        }
+                        SectionTitle { text: "STOP RINGING AFTER"; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            for m in [5, 10, 15, 30]: Chip {
+                                text: m + " min"; selected: root.set-silence == m;
+                                clicked => { root.set-silence-to(m); }
+                            }
+                        }
+                        SectionTitle { text: "GET LOUDER SLOWLY"; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            Chip { text: "Off"; selected: root.set-crescendo == 0; clicked => { root.set-crescendo-to(0); } }
+                            for s in [15, 30, 60]: Chip {
+                                text: s + " s"; selected: root.set-crescendo == s;
+                                clicked => { root.set-crescendo-to(s); }
+                            }
+                        }
+                        Card {
+                            height: vib.preferred-height;
+                            vib := VerticalLayout {
+                                padding-top: 6px;
+                                padding-bottom: 6px;
+                                SettingRow {
+                                    title: "Vibrate on new alarms";
+                                    Switch {
+                                        y: (parent.height - self.height) / 2;
+                                        checked: root.set-vibrate;
+                                        label: "Vibrate on new alarms";
+                                        toggled(on) => { root.set-vibrate-to(on); }
+                                    }
+                                }
+                            }
+                        }
+                        SectionTitle { text: "ABOUT"; }
+                        Card {
+                            height: about.preferred-height;
+                            about := VerticalLayout {
+                                padding: 18px;
+                                spacing: 6px;
+                                Text { text: "OmniClock " + root.version; font-size: 18px; color: Look.on; }
+                                Text {
+                                    text: "Written in Rust. No internet access, no ads, no trackers.";
+                                    font-size: 14px; color: Look.sub; wrap: word-wrap;
+                                }
+                                Text {
+                                    text: "Based on Clock by BlackyHawky. Free software under the GNU GPL 3.0. Doto font by Óliver Lalan, SIL Open Font License 1.1.";
+                                    font-size: 14px; color: Look.sub; wrap: word-wrap;
+                                }
+                                Rectangle { height: 6px; }
+                                HorizontalLayout {
+                                    alignment: start;
+                                    TextButton {
+                                        text: "Source code";
+                                        h: 42px;
+                                        clicked => { root.open-url("https://github.com/andrasulthan-alt/OmniClock"); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Ringing ────────────────────────────────────────────────────
+        if root.ring-open: Rectangle {
+            background: Look.bg;
+            VerticalLayout {
+                padding-top: root.top-inset + 60px;
+                padding-bottom: root.bottom-inset + 48px;
+                padding-left: 24px;
+                padding-right: 24px;
+                spacing: 14px;
+                Text {
+                    text: root.ring-kind == "timer" ? "TIMER" : "ALARM";
+                    font-size: 14px;
+                    font-weight: 700;
+                    letter-spacing: 2px;
+                    color: Look.red;
+                    horizontal-alignment: center;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    Text {
+                        text: root.now-time;
+                        font-family: Look.dots;
+                        font-size: 96px;
+                        color: Look.on;
+                    }
+                    if root.now-ampm != "": Text {
+                        text: root.now-ampm;
+                        font-size: 20px;
+                        font-weight: 700;
+                        color: Look.on;
+                        vertical-alignment: bottom;
+                    }
+                }
+                Text {
+                    text: root.ring-label;
+                    font-size: 24px;
+                    color: Look.on;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+                Rectangle { vertical-stretch: 1; }
+                HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 180px;
+                        height: 180px;
+                        DotRing { width: 100%; height: 100%; progress: 1; dot: 5px; }
+                        IconButton {
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            size: 120px;
+                            kind: "red";
+                            icon: "close";
+                            label: root.ring-kind == "timer" ? "Stop" : "Dismiss";
+                            clicked => { root.ring-dismiss(); }
+                        }
+                    }
+                }
+                Text {
+                    text: root.ring-kind == "timer" ? "Stop" : "Dismiss";
+                    font-size: 15px;
+                    color: Look.sub;
+                    horizontal-alignment: center;
+                }
+                Rectangle { height: 18px; }
+                HorizontalLayout {
+                    alignment: center;
+                    TextButton {
+                        text: root.ring-kind == "timer" ? "+1:00" : "Snooze";
+                        h: 56px;
+                        clicked => { root.ring-snooze(); }
+                    }
+                }
+            }
+        }
+
+        // ── Toast ──────────────────────────────────────────────────────
+        if root.toast != "": Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: parent.height - self.height - 104px - root.bottom-inset;
+            width: min(parent.width - 40px, tt.preferred-width + 40px);
+            height: tt.preferred-height + 24px;
+            border-radius: 18px;
+            background: Look.dark ? #f2f2f2 : #1b1b1d;
+            tt := Text {
+                width: parent.width - 40px;
+                text: root.toast;
+                font-size: 14px;
+                color: Look.dark ? #111111 : #f2f2f2;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+            }
+        }
+    }
+}
