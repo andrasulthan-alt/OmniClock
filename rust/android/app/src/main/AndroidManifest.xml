@@ -38,7 +38,7 @@
             android:directBootAware="true"
             android:exported="true"
             android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustNothing">
+            android:windowSoftInputMode="stateAlwaysHidden|adjustNothing">
             <meta-data
                 android:name="android.app.lib_name"
                 android:value="omniclock" />
