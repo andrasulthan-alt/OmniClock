@@ -225,6 +225,22 @@ fn draw(window: &MinimalSoftwareWindow, native: &NativeWindow) {
     });
 }
 
+/// Match Slint's window to the Android window: pixel density and size.
+fn fit(window: &MinimalSoftwareWindow, native: &NativeWindow, app: &AndroidApp, scale: &mut f32) {
+    let density = app.config().density().unwrap_or(160).max(80) as f32;
+    let s = density / 160.0;
+    if s != *scale {
+        *scale = s;
+        window
+            .window()
+            .dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: s });
+        crate::ENV_CHANGED.store(true, Ordering::Relaxed);
+    }
+    let size = PhysicalSize::new(native.width().max(1) as u32, native.height().max(1) as u32);
+    window.window().set_size(size);
+    window.request_redraw();
+}
+
 #[no_mangle]
 fn android_main(app: AndroidApp) {
     if let Some(dir) = app.internal_data_path() {
@@ -251,7 +267,6 @@ fn android_main(app: AndroidApp) {
     let mut touch = Touch { id: None };
     let mut quit = false;
     while !quit {
-        slint::platform::update_timers_and_animations();
         let wait = if window.has_active_animations() {
             Duration::ZERO
         } else {
@@ -259,50 +274,46 @@ fn android_main(app: AndroidApp) {
                 .unwrap_or(Duration::from_millis(500))
                 .min(Duration::from_millis(500))
         };
-        let mut resized = false;
         app.poll_events(Some(wait), |event| {
             if let PollEvent::Main(main) = event {
                 match main {
                     MainEvent::InitWindow { .. } => {
                         native = app.native_window();
                         if let Some(nw) = &native {
+                            // Default is often 16-bit colour; ask for 8 bits per channel.
                             let _ = nw.set_buffers_geometry(
                                 0,
                                 0,
                                 Some(HardwareBufferFormat::R8G8B8X8_UNORM),
                             );
+                            fit(&window, nw, &app, &mut scale);
                         }
-                        resized = true;
                     }
                     MainEvent::TerminateWindow { .. } => native = None,
                     MainEvent::WindowResized { .. }
                     | MainEvent::ContentRectChanged { .. }
-                    | MainEvent::ConfigChanged { .. } => resized = true,
-                    MainEvent::RedrawNeeded { .. } => window.request_redraw(),
+                    | MainEvent::ConfigChanged { .. } => {
+                        if let Some(nw) = &native {
+                            fit(&window, nw, &app, &mut scale);
+                        }
+                    }
+                    // Android waits for this frame (for example while rotating): draw now.
+                    MainEvent::RedrawNeeded { .. } => {
+                        if let Some(nw) = &native {
+                            window.request_redraw();
+                            draw(&window, nw);
+                        }
+                    }
                     MainEvent::Destroy => quit = true,
                     _ => {}
                 }
             }
         });
-        if resized {
-            if let Some(nw) = &native {
-                let density = app.config().density().unwrap_or(160).max(80) as f32;
-                let s = density / 160.0;
-                if s != scale {
-                    scale = s;
-                    window
-                        .window()
-                        .dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: s });
-                    crate::ENV_CHANGED.store(true, Ordering::Relaxed);
-                }
-                let size = PhysicalSize::new(nw.width().max(1) as u32, nw.height().max(1) as u32);
-                window.window().set_size(size);
-                window.request_redraw();
-            }
-        }
         if let Ok(mut events) = app.input_events_iter() {
             while events.next(|e| on_input(e, &window, scale.max(0.5), &mut touch)) {}
         }
+        // Timers (the clock tick) and animations, then draw what changed right away.
+        slint::platform::update_timers_and_animations();
         if let Some(nw) = &native {
             draw(&window, nw);
         }
