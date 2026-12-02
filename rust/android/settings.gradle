@@ -2,6 +2,8 @@ pluginManagement {
     repositories {
         google()
         mavenCentral()
+        // Google's copy of Maven Central, used when Maven Central itself fails to answer.
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         gradlePluginPortal()
     }
 }
@@ -11,6 +13,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Google's copy of Maven Central, used when Maven Central itself fails to answer.
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
     }
 }
 
