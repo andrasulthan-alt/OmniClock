@@ -1,8 +1,8 @@
 # OmniClock 2 (Rust)
 
-This folder is OmniClock 2, the Rust version of OmniClock, released as 2.0.0. It has the same package name and signing key as 1.x, so it installs over 1.x and keeps your alarms. The Java app in `../app` is version 1.x and no longer gets new features.
+This folder is OmniClock 2, the Rust version of OmniClock (2.0.0 and newer). It has the same package name and signing key as 1.x, so it installs over 1.x and keeps your alarms. The Java app in `../app` is version 1.x and no longer gets new features.
 
-Every change builds a signed test APK on GitHub Actions (artifact `OmniClock-2.0.0-rust` on the [OmniClock 2 (Rust) workflow](https://github.com/andrasulthan-alt/OmniClock/actions/workflows/rust.yml)). Publishing a Release tagged `v2.*` builds the APK again and attaches it with its `.sha256` file.
+Every change builds a signed test APK on GitHub Actions (artifact `OmniClock-rust` on the [OmniClock 2 (Rust) workflow](https://github.com/andrasulthan-alt/OmniClock/actions/workflows/rust.yml)). Publishing a Release tagged `v2.*` builds the APK again and attaches it with its `.sha256` file.
 
 ## What is where
 
