@@ -9,7 +9,7 @@ Every change builds a signed test APK on GitHub Actions (artifact `OmniClock-rus
 | Folder | Language | What it does |
 |---|---|---|
 | `core/` | Rust | Alarms and when they ring next (repeat days, snooze, skip next, daylight saving), timer, stopwatch, world clock, the saved file, importing 1.x alarms, and the dot-matrix drawing for widgets. |
-| `app/` | Rust + Slint | Every screen: Alarm, Clock, Timer, Stopwatch, alarm editor, city search, settings and the ringing screen. |
+| `app/` | Rust + Slint | Every screen: Alarm, Clock, Timer, Stopwatch, alarm editor, city search, settings and the ringing screen. On Android, `src/android.rs` draws them with Slint's software renderer straight into the window and handles touch and Back; no GPU renderer is shipped, which keeps the APK about 4 MB. |
 | `android/` | Java (about 1,000 lines) | Only the things Android offers to Java alone: AlarmManager, the alarm sound and vibration, notifications, home-screen widgets and starting after a reboot. Every decision is made in Rust. |
 
 About 80% of the code is Rust (counting the Slint screens). The Java part cannot go away: Android only starts alarm receivers, services and widgets that are Java classes. It passes messages and makes no decisions of its own.
@@ -34,7 +34,7 @@ OmniClock 2 runs on Android 8 and newer, and is built for Android 12 to 17 (API 
 - Notifications are asked for on Android 13 and newer. On Android 14 and newer, the app asks once for the full-screen permission that shows the ringing screen over the lock screen.
 - The Back gesture works with the new system back on Android 13 and newer: it closes the open screen first, then leaves the app.
 - The ringing screen can only be opened by OmniClock's own notification, not by other apps.
-- The screens draw edge to edge and keep clear of the status bar, the navigation bar, the camera cutout and the keyboard.
+- The screens draw edge to edge and keep clear of the status bar, the navigation bar and the camera cutout. Text is typed in Android's own text box, so every keyboard and language works.
 
 ## Build
 
@@ -42,13 +42,15 @@ OmniClock 2 runs on Android 8 and newer, and is built for Android 12 to 17 (API 
 pip install fonttools
 curl -L -o /tmp/doto.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/doto/Doto%5BROND,wght%5D.ttf"
 python assets/make-font.py /tmp/doto.ttf assets/doto.ttf
+curl -L -o /tmp/inter.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz,wght%5D.ttf"
+python assets/make-sans.py /tmp/inter.ttf assets
 
 cargo test --workspace --features omniclock-app/shots
 cargo run -p omniclock-app --features shots --bin omniclock-shots -- shots   # pictures of every screen
 ```
 
-The APK is built by `.github/workflows/rust.yml`: `cargo ndk` builds `libomniclock.so` for arm64, then Gradle packs it with the Java shell and signs it with the OmniClock key. Building the library needs the Android SDK and NDK (`ANDROID_HOME`, `ANDROID_NDK_HOME`) and JDK 17 or newer, because Slint compiles a small Java helper of its own.
+The APK is built by `.github/workflows/rust.yml`: `cargo ndk` builds `libomniclock.so` for arm64, then Gradle packs it with the Java shell and signs it with the OmniClock key. Building it needs the Android NDK (`ANDROID_NDK_HOME`) for the library and the Android SDK with JDK 17 or newer for Gradle.
 
 ## Credits
 
-Based on [Clock](https://github.com/BlackyHawky/Clock) by BlackyHawky (GPL-3.0). UI made with [Slint](https://slint.dev) (GPL-3.0). Doto font by Óliver Lalan (SIL Open Font License 1.1).
+Based on [Clock](https://github.com/BlackyHawky/Clock) by BlackyHawky (GPL-3.0). UI made with [Slint](https://slint.dev) (GPL-3.0). Doto font by Óliver Lalan and Inter by Rasmus Andersson (SIL Open Font License 1.1).
