@@ -50,8 +50,44 @@ pub fn all_cities() -> Vec<City> {
 }
 
 /// Cities whose name or id contains `query` (case-insensitive). Empty query → all.
+/// Shown before anything is typed: well-known cities instead of the whole time zone list.
+const POPULAR: &[&str] = &[
+    "Europe/Amsterdam",
+    "Asia/Bangkok",
+    "Europe/Berlin",
+    "Asia/Dubai",
+    "Asia/Hong_Kong",
+    "Europe/Istanbul",
+    "Asia/Jakarta",
+    "Asia/Jayapura",
+    "Asia/Kolkata",
+    "Asia/Kuala_Lumpur",
+    "Europe/London",
+    "America/Los_Angeles",
+    "Europe/Madrid",
+    "Asia/Makassar",
+    "America/Mexico_City",
+    "Europe/Moscow",
+    "America/New_York",
+    "Europe/Paris",
+    "Asia/Riyadh",
+    "America/Sao_Paulo",
+    "Asia/Seoul",
+    "Asia/Shanghai",
+    "Asia/Singapore",
+    "Australia/Sydney",
+    "Asia/Tokyo",
+    "America/Toronto",
+];
+
 pub fn search(query: &str, limit: usize) -> Vec<City> {
     let q = query.trim().to_lowercase();
+    if q.is_empty() {
+        let mut v: Vec<City> = POPULAR.iter().filter_map(|id| city(id)).collect();
+        v.sort_by(|a, b| a.name.cmp(&b.name));
+        v.truncate(limit);
+        return v;
+    }
     let mut v: Vec<City> = all_cities()
         .into_iter()
         .filter(|c| {
@@ -120,6 +156,10 @@ mod tests {
         let all = all_cities();
         assert!(all.len() > 300);
         assert!(all.iter().all(|c| !c.id.starts_with("Etc/")));
+        // Before typing: every well-known city resolves, in name order.
+        let p = search("", 100);
+        assert_eq!(p.len(), POPULAR.len());
+        assert!(p.windows(2).all(|w| w[0].name <= w[1].name));
         let r = search("jak", 10);
         assert_eq!(r[0].id, "Asia/Jakarta");
         assert_eq!(r[0].name, "Jakarta");

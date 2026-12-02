@@ -18,6 +18,8 @@ static GENERATION: AtomicU64 = AtomicU64::new(0);
 
 /// How late an alarm may still ring.
 pub const RING_WINDOW_MS: i64 = 30 * 60_000;
+/// An unanswered alarm stops ringing by itself after this many minutes.
+pub const SILENCE_MINUTES: u32 = 10;
 
 /// Open the saved state in `dir` (only the first call counts).
 pub fn init(dir: impl Into<PathBuf>) {
@@ -154,15 +156,13 @@ fn fired(kind: &str, id: u32, now: i64) -> Value {
                 _ => false,
             }
         });
-        let s = read(|st| st.settings.clone());
         return json!({
             "ring": was, "kind": "timer", "title": "Time's up", "label": "Timer",
             "vibrate": true, "ringtone": null,
-            "silence_minutes": s.silence_minutes, "crescendo_seconds": 0,
+            "silence_minutes": SILENCE_MINUTES,
         });
     }
     with(|st| {
-        let s = st.settings.clone();
         let Some(a) = st.alarm_mut(id) else {
             return json!({ "ring": false });
         };
@@ -188,7 +188,7 @@ fn fired(kind: &str, id: u32, now: i64) -> Value {
             "title": crate::format_hm(a.hour as u32, a.minute as u32, true),
             "label": if a.label.is_empty() { "Alarm".to_string() } else { a.label.clone() },
             "vibrate": a.vibrate, "ringtone": a.ringtone,
-            "silence_minutes": s.silence_minutes, "crescendo_seconds": s.crescendo_seconds,
+            "silence_minutes": SILENCE_MINUTES,
         })
     })
 }

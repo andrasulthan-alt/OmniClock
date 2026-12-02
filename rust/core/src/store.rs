@@ -31,12 +31,6 @@ pub enum Theme {
 pub struct Settings {
     pub theme: Theme,
     pub snooze_minutes: u32,
-    /// Stop ringing by itself after this many minutes.
-    pub silence_minutes: u32,
-    /// New alarms vibrate.
-    pub vibrate_default: bool,
-    /// Raise the alarm volume slowly over this many seconds (0 = off).
-    pub crescendo_seconds: u32,
 }
 
 impl Default for Settings {
@@ -44,9 +38,6 @@ impl Default for Settings {
         Settings {
             theme: Theme::System,
             snooze_minutes: 10,
-            silence_minutes: 10,
-            vibrate_default: true,
-            crescendo_seconds: 0,
         }
     }
 }
@@ -145,8 +136,6 @@ impl State {
         self.cities.truncate(MAX_CITIES);
         let s = &mut self.settings;
         s.snooze_minutes = s.snooze_minutes.clamp(1, 60);
-        s.silence_minutes = s.silence_minutes.clamp(1, 60);
-        s.crescendo_seconds = s.crescendo_seconds.min(300);
     }
 
     pub fn alarm(&self, id: u32) -> Option<&Alarm> {
