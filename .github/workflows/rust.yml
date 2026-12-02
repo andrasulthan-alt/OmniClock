@@ -7,6 +7,11 @@ on:
       - "rust/**"
       - ".github/workflows/rust.yml"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Attach the APK to this existing release, for example v2.2.0 (leave empty for a test build)"
+        required: false
+        default: ""
   release:
     types: [ published ]
 
@@ -66,6 +71,8 @@ jobs:
       contents: write   # only to attach the APK to a v2.* Release
     env:
       HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
+      # A published release, or one named by hand when the release event did not arrive.
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
     steps:
       - uses: actions/checkout@v5
 
@@ -135,8 +142,8 @@ jobs:
           done
           rm -f rust/android/keystore.jks rust/android/keystore.properties
           APK=$(ls rust/android/app/build/outputs/apk/release/*.apk | head -1)
-          if [ "${{ github.event_name }}" = "release" ]; then
-            NAME="OmniClock-${{ github.event.release.tag_name }}.apk"
+          if [ -n "$RELEASE_TAG" ]; then
+            NAME="OmniClock-$RELEASE_TAG.apk"
           else
             NAME="OmniClock-rust-${GITHUB_SHA::7}.apk"
           fi
@@ -154,7 +161,7 @@ jobs:
           if-no-files-found: error
 
       - name: Attach APK to the Release
-        if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v2') && env.HAS_KEY == 'true'
+        if: startsWith(env.RELEASE_TAG, 'v2') && env.HAS_KEY == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" "$APK_NAME" "$APK_NAME.sha256" --clobber
+        run: gh release upload "$RELEASE_TAG" "$APK_NAME" "$APK_NAME.sha256" --clobber
