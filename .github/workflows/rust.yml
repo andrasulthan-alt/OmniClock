@@ -88,9 +88,11 @@ jobs:
 
       - name: Build the Rust library
         working-directory: rust
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
         run: |
+          # The runner image ships the NDK; this variable is set on the machine,
+          # not in the workflow, so it has to be read in the shell.
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          test -d "$ANDROID_NDK_HOME"
           cargo ndk -t arm64-v8a --platform 26 -o android/app/src/main/jniLibs build --release -p omniclock-app --lib
           LIB=android/app/src/main/jniLibs/arm64-v8a/libomniclock.so
           ls -l "$LIB"
