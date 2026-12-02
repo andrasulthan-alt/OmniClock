@@ -307,6 +307,7 @@ component Field inherits Rectangle {
     in-out property <string> text <=> input.text;
     callback edited(string);
     callback accepted();
+    out property <bool> focused: input.has-focus;
     height: 52px;
     border-radius: 16px;
     background: Look.surface;
@@ -457,7 +458,7 @@ export component AppWindow inherits Window {
     in property <string> toast;
 
     // Android back button: close the top-most layer.
-    function back() -> bool {
+    public function back() -> bool {
         if (root.ring-open) { return true; }
         if (root.picker-open) { root.picker-open = false; return true; }
         if (root.editor-open) { root.editor-open = false; return true; }
@@ -815,13 +816,25 @@ export component AppWindow inherits Window {
                     back => { root.editor-open = false; }
                     action => { root.edit-save(); }
                 }
-                Flickable {
+                edflick := Flickable {
+                    // The on-screen keyboard covers the bottom of the editor. Leave room
+                    // for it and scroll the label field into view when it is typed in.
+                    property <length> kb: root.virtual-keyboard-size.height;
+                    function reveal() {
+                        if (label-field.focused && self.kb > 0) {
+                            let need = label-field.y + label-field.height + 24px - (self.height - self.kb);
+                            if (-self.content-y < need) {
+                                self.content-y = -need;
+                            }
+                        }
+                    }
+                    changed kb => { self.reveal(); }
                     vertical-stretch: 1;
                     content-height: ed.preferred-height;
                     ed := VerticalLayout {
                         alignment: start;
                         padding: 16px;
-                        padding-bottom: 40px + root.bottom-inset;
+                        padding-bottom: max(40px + root.bottom-inset, edflick.kb + 24px);
                         spacing: 18px;
                         HorizontalLayout {
                             alignment: center;
@@ -901,9 +914,10 @@ export component AppWindow inherits Window {
                             Chip { text: "Every day"; selected: root.edit-days == 127; clicked => { root.edit-days = 127; root.edit-changed(); } }
                         }
                         SectionTitle { text: "LABEL"; }
-                        Field {
+                        label-field := Field {
                             placeholder: "Wake up, gym, medicine…";
                             text <=> root.edit-label;
+                            changed focused => { edflick.reveal(); }
                         }
                         Card {
                             height: opts.preferred-height;
@@ -969,7 +983,7 @@ export component AppWindow inherits Window {
                     content-height: res.preferred-height;
                     res := VerticalLayout {
                         alignment: start;
-                        padding-bottom: 20px + root.bottom-inset;
+                        padding-bottom: max(20px + root.bottom-inset, root.virtual-keyboard-size.height + 20px);
                         for c in root.picker-results: Rectangle {
                             height: 60px;
                             HorizontalLayout {
