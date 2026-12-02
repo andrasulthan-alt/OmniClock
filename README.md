@@ -38,7 +38,7 @@ OmniClock is an alarm, clock, timer and stopwatch app with home-screen widgets t
 - **Everything a clock needs** — alarms with repeat days, snooze and "skip next ring", world clock, timer and stopwatch
 - **Made to ring** — on time in battery saver, after a reboot (even before you unlock the phone), and still when the phone delivers the alarm a few minutes late
 - **Written in Rust** — the alarm logic, every screen and the widget drawing; a small Java layer handles only what Android allows in Java alone
-- **Small** — about 7 MB, English only
+- **Lean** — about 15 MB, English only
 
 ## Privacy
 
