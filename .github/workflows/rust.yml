@@ -134,7 +134,7 @@ jobs:
           if [ "${{ github.event_name }}" = "release" ]; then
             NAME="OmniClock-${{ github.event.release.tag_name }}.apk"
           else
-            NAME="OmniClock-2.0.0-rust-${GITHUB_SHA::7}.apk"
+            NAME="OmniClock-rust-${GITHUB_SHA::7}.apk"
           fi
           cp "$APK" "$NAME"
           sha256sum "$NAME" > "$NAME.sha256"
@@ -143,7 +143,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: OmniClock-2.0.0-rust
+          name: OmniClock-rust
           path: |
             ${{ env.APK_NAME }}
             ${{ env.APK_NAME }}.sha256
