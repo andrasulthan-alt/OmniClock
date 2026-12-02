@@ -1,6 +1,8 @@
 /target/
-# Made in CI from Google Fonts (see assets/make-font.py)
+# Made in CI from Google Fonts (see assets/make-font.py and assets/make-sans.py)
 /assets/doto.ttf
+/assets/inter-regular.ttf
+/assets/inter-semibold.ttf
 # Made in CI from the Rust code
 /android/app/src/main/jniLibs/
 /android/app/src/main/res/drawable-nodpi/
