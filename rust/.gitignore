@@ -1,0 +1,12 @@
+/target/
+# Made in CI from Google Fonts (see assets/make-font.py)
+/assets/doto.ttf
+# Made in CI from the Rust code
+/android/app/src/main/jniLibs/
+/android/app/src/main/res/drawable-nodpi/
+# Gradle
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/keystore.jks
+/android/keystore.properties
