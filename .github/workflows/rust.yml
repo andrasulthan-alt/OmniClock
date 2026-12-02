@@ -24,6 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: System packages
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev
+
       - name: Rust
         run: |
           rustup toolchain install 1.97 --profile minimal -c clippy,rustfmt
@@ -64,6 +67,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+
+      - name: System packages
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev
 
       - name: Rust for Android
         run: |
