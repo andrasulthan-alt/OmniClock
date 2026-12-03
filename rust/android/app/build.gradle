@@ -58,6 +58,10 @@ android {
             // Store the native library compressed: the APK is about half the size.
             useLegacyPackaging = true
         }
+        resources {
+            // Kotlin metadata from the build tools; the app has no Kotlin code.
+            excludes += ['kotlin/**', 'META-INF/*.kotlin_module', 'DebugProbesKt.bin']
+        }
     }
 
     dependenciesInfo {
