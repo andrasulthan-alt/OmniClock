@@ -67,12 +67,22 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "keyPassword=$KEY_PASSWORD"
           } > keystore.properties
-          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+          # Maven downloads sometimes fail for a moment; try up to three times.
+          for i in 1 2 3; do
+            ./gradlew :app:assembleRelease --no-daemon --stacktrace && break
+            if [ "$i" = 3 ]; then exit 1; fi
+            echo "Gradle failed, trying again in 30 s"; sleep 30
+          done
           rm -f keystore.jks keystore.properties
 
       - name: Build test APK (no signing key yet)
         if: env.HAS_KEY != 'true'
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          for i in 1 2 3; do
+            ./gradlew :app:assembleDebug --no-daemon --stacktrace && break
+            if [ "$i" = 3 ]; then exit 1; fi
+            echo "Gradle failed, trying again in 30 s"; sleep 30
+          done
 
       - name: Name the APK
         run: |
