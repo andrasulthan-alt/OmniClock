@@ -2,8 +2,10 @@
 
 buildscript {
     repositories {
-        mavenCentral()
         google()
+        mavenCentral()
+        // Google's copy of Maven Central, used when Maven Central itself fails to answer.
+        maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:9.4.1'
