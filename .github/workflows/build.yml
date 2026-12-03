@@ -87,7 +87,7 @@ jobs:
           echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: omniclock-apk
           path: |
