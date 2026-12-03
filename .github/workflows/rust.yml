@@ -7,6 +7,11 @@ on:
       - "rust/**"
       - ".github/workflows/rust.yml"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Attach the APK to this existing release, for example v2.2.0 (leave empty for a test build)"
+        required: false
+        default: ""
   release:
     types: [ published ]
 
@@ -34,11 +39,13 @@ jobs:
           rustup toolchain install 1.97 --profile minimal -c clippy,rustfmt
           rustup default 1.97
 
-      - name: Doto font (SIL OFL 1.1)
+      - name: Fonts, Doto and Inter (SIL OFL 1.1)
         run: |
           pip install fonttools
           curl -fsSL --retry 3 -o /tmp/doto.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/doto/Doto%5BROND,wght%5D.ttf"
+          curl -fsSL --retry 3 -o /tmp/inter.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz,wght%5D.ttf"
           python assets/make-font.py /tmp/doto.ttf assets/doto.ttf
+          python assets/make-sans.py /tmp/inter.ttf assets
 
       - name: Format
         run: cargo fmt --all --check
@@ -52,7 +59,7 @@ jobs:
       - name: Screens
         run: cargo run --release -p omniclock-app --features shots --bin omniclock-shots -- ../shots dark
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: screens
           path: shots/*.png
@@ -64,6 +71,8 @@ jobs:
       contents: write   # only to attach the APK to a v2.* Release
     env:
       HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
+      # A published release, or one named by hand when the release event did not arrive.
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
     steps:
       - uses: actions/checkout@v5
 
@@ -82,12 +91,14 @@ jobs:
           rustup target add aarch64-linux-android
           cargo install cargo-ndk --version 4.1.2 --locked
 
-      - name: Doto font and widget previews
+      - name: Fonts and widget previews
         working-directory: rust
         run: |
           pip install fonttools
           curl -fsSL --retry 3 -o /tmp/doto.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/doto/Doto%5BROND,wght%5D.ttf"
+          curl -fsSL --retry 3 -o /tmp/inter.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz,wght%5D.ttf"
           python assets/make-font.py /tmp/doto.ttf assets/doto.ttf
+          python assets/make-sans.py /tmp/inter.ttf assets
           cargo run --release -p omniclock-app --features shots --bin omniclock-previews -- android/app/src/main/res/drawable-nodpi
 
       - name: Build the Rust library
@@ -97,11 +108,6 @@ jobs:
           # not in the workflow, so it has to be read in the shell.
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           test -d "$ANDROID_NDK_HOME"
-          # Slint compiles a small Java helper while building; point it at the newest SDK
-          # platform and build tools on the runner (cargo-ndk's API level 26 is not installed).
-          export ANDROID_JAR=$(ls -d "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)
-          export ANDROID_BUILD_TOOLS_VERSION=$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)
-          echo "android.jar: $ANDROID_JAR, build tools: $ANDROID_BUILD_TOOLS_VERSION"
           cargo ndk -t arm64-v8a --platform 26 -o android/app/src/main/jniLibs build --release -p omniclock-app --lib
           LIB=android/app/src/main/jniLibs/arm64-v8a/libomniclock.so
           ls -l "$LIB"
@@ -136,8 +142,8 @@ jobs:
           done
           rm -f rust/android/keystore.jks rust/android/keystore.properties
           APK=$(ls rust/android/app/build/outputs/apk/release/*.apk | head -1)
-          if [ "${{ github.event_name }}" = "release" ]; then
-            NAME="OmniClock-${{ github.event.release.tag_name }}.apk"
+          if [ -n "$RELEASE_TAG" ]; then
+            NAME="OmniClock-$RELEASE_TAG.apk"
           else
             NAME="OmniClock-rust-${GITHUB_SHA::7}.apk"
           fi
@@ -146,7 +152,7 @@ jobs:
           echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
           ls -l OmniClock-*
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: OmniClock-rust
           path: |
@@ -155,7 +161,7 @@ jobs:
           if-no-files-found: error
 
       - name: Attach APK to the Release
-        if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v2') && env.HAS_KEY == 'true'
+        if: startsWith(env.RELEASE_TAG, 'v2') && env.HAS_KEY == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" "$APK_NAME" "$APK_NAME.sha256" --clobber
+        run: gh release upload "$RELEASE_TAG" "$APK_NAME" "$APK_NAME.sha256" --clobber
