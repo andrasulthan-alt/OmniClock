@@ -15,7 +15,7 @@
 
 ---
 
-> **New in 2.2.0: about 4 MB instead of 15.** The screens are now drawn by OmniClock itself instead of a large graphics engine, and the label and city search use Android's own text box, so every keyboard and language works. Coming from 1.x? Your alarms move over; add the home-screen widgets again after updating.
+> **New in 2.3.0: the Android side is Rust too.** Alarms, the ringing sound, notifications and the widgets now run in Rust, not only the screens. What is left in Java are a few entry points of a few lines each, because Android only starts apps through Java classes. The old 1.x code is gone from this repository. Coming from 1.x? Your alarms move over; add the home-screen widgets again after updating.
 
 <p align="center">
   <img src="docs/screenshots/alarm.png" width="19%" alt="Alarms" />
@@ -37,7 +37,7 @@ OmniClock is an alarm, clock, timer and stopwatch app with home-screen widgets t
 - **Dot-matrix analog widget** — a ring of dots with red hands
 - **Everything a clock needs** — alarms with repeat days, snooze and "skip next ring", world clock, timer and stopwatch
 - **Made to ring** — on time in battery saver, after a reboot (even before you unlock the phone), and still when the phone delivers the alarm a few minutes late
-- **Written in Rust** — the alarm logic, every screen and the widget drawing; a small Java layer handles only what Android allows in Java alone
+- **Written in Rust** — alarms, every screen, the ringing sound, notifications and widgets; Java only for the entry points Android requires
 - **Small** — about 4 MB, English only
 
 ## Privacy
@@ -69,7 +69,7 @@ The dot-matrix widgets refresh once a minute, and alarms must be able to ring on
 
 ## OmniClock 2 and 1.x
 
-Since 2.0, OmniClock is written in Rust. The code is in the [`rust`](rust) folder, and the [OmniClock 2 README](rust/README.md) explains how it is built. The Java app in `app/` is version 1.x and no longer gets new features.
+Since 2.0, OmniClock is written in Rust. The code is in the [`rust`](rust) folder, and the [OmniClock 2 README](rust/README.md) explains how it is built. The Java app of 1.x is no longer in this repository; its code is still there under the [v1.0.1 tag](https://github.com/andrasulthan-alt/OmniClock/tree/v1.0.1).
 
 A few 1.x extras are not in 2.0 yet: the screensaver, several timers at once, and transparent widgets. If you need them, [1.0.1](https://github.com/andrasulthan-alt/OmniClock/releases/tag/v1.0.1) is still on the Releases page. To go back from 2.0 you have to uninstall it first, because Android does not install an older version over a newer one.
 
@@ -81,4 +81,4 @@ The dot-matrix font is [Doto](https://github.com/oliverlalan/Doto) and the text 
 
 ## License
 
-OmniClock is licensed under the [GNU General Public License v3.0](LICENSE). Parts that come from AOSP are licensed under the [Apache License 2.0](LICENSE-Apache-2.0).
+OmniClock is licensed under the [GNU General Public License v3.0](LICENSE). OmniClock 1.x contains parts from AOSP, which are licensed under the [Apache License 2.0](LICENSE-Apache-2.0).
