@@ -1,12 +1,29 @@
 package app.omniclock;
 
-import android.graphics.Bitmap;
+import android.app.Activity;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
 
-import org.json.JSONException;
-import org.json.JSONObject;
-
-/** The Rust library (libomniclock.so). Everything crosses as JSON text or pixel arrays. */
+/**
+ * OmniClock's code is Rust (libomniclock.so, rust/app/src/droid.rs). Android starts apps
+ * through Java classes only, so each of these small classes passes straight to Rust here.
+ */
 final class Native {
+    // Activity events.
+    static final int CREATE = 0;
+    static final int CREATED = 1;
+    static final int NEW_INTENT = 2;
+    static final int RESUME = 3;
+    static final int CONFIG = 4;
+    static final int PERMISSIONS = 5;
+    static final int RESULT = 6;
+
+    // Where a broadcast came from.
+    static final int ALARM = 0;
+    static final int BOOT = 1;
+    static final int WIDGETS = 2;
+
     static {
         System.loadLibrary("omniclock");
     }
@@ -14,42 +31,13 @@ final class Native {
     private Native() {
     }
 
-    static native String call(String method, String json);
+    static native void start(Context ctx);
 
-    /** Dot-matrix text. Returns [width, height, ARGB pixels…]. */
-    static native int[] renderText(String text, int heightPx, int color, int accentFrom, int accent);
+    static native void activity(Activity a, int event, int code, int result, Intent intent);
 
-    /** Analog dot dial. Returns [width, height, ARGB pixels…]. */
-    static native int[] renderAnalog(int sizePx, int hour, int minute, int dots, int hand);
+    static native int service(Service s, Intent intent, boolean destroy);
 
-    static JSONObject call(String method, JSONObject args) {
-        try {
-            return new JSONObject(call(method, args == null ? "{}" : args.toString()));
-        } catch (JSONException | RuntimeException e) {
-            return new JSONObject();
-        }
-    }
+    static native void receive(Context ctx, Intent intent, int from);
 
-    static JSONObject args(Object... pairs) {
-        JSONObject o = new JSONObject();
-        try {
-            for (int i = 0; i + 1 < pairs.length; i += 2) {
-                o.put((String) pairs[i], pairs[i + 1] == null ? JSONObject.NULL : pairs[i + 1]);
-            }
-        } catch (JSONException ignored) {
-        }
-        return o;
-    }
-
-    static Bitmap bitmap(int[] data) {
-        if (data == null || data.length < 2) {
-            return null;
-        }
-        int w = data[0];
-        int h = data[1];
-        if (w <= 0 || h <= 0 || data.length < 2 + (long) w * h) {
-            return null;
-        }
-        return Bitmap.createBitmap(data, 2, w, w, h, Bitmap.Config.ARGB_8888);
-    }
+    static native void callback(long id, Object arg);
 }
