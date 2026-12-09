@@ -1,3 +1,0 @@
-Fix the alarm triggering issue introduced in version 2.32.
-All other fixes and improvements are detailed here:
-https://github.com/BlackyHawky/Clock/releases/tag/2.33
