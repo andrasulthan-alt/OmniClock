@@ -10,8 +10,8 @@ android {
         applicationId = "app.omniclock"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3201
-        versionName = '2.2.1'
+        versionCode = 3300
+        versionName = '2.3.0'
         ndk {
             abiFilters = ['arm64-v8a']
         }
@@ -37,7 +37,8 @@ android {
     buildTypes {
         release {
             minifyEnabled = true
-            shrinkResources = true
+            // Rust looks up the widget layouts and icons by name, so keep every resource.
+            shrinkResources = false
             debuggable = false
             signingConfig = keystorePropertiesFile.exists() ? signingConfigs.release : null
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
