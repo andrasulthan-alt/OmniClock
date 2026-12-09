@@ -1,6 +1,6 @@
 # OmniClock 2 (Rust)
 
-This folder is OmniClock 2, the Rust version of OmniClock (2.0.0 and newer). It has the same package name and signing key as 1.x, so it installs over 1.x and keeps your alarms. The Java app in `../app` is version 1.x and no longer gets new features.
+This folder is OmniClock 2, the Rust version of OmniClock (2.0.0 and newer). It has the same package name and signing key as 1.x, so it installs over 1.x and keeps your alarms. The 1.x Java app is no longer in the repository; its code is under the `v1.0.1` tag.
 
 Every change builds a signed test APK on GitHub Actions (artifact `OmniClock-rust` on the [OmniClock 2 (Rust) workflow](https://github.com/andrasulthan-alt/OmniClock/actions/workflows/rust.yml)). Publishing a Release tagged `v2.*` builds the APK again and attaches it with its `.sha256` file.
 
@@ -10,11 +10,12 @@ Every change builds a signed test APK on GitHub Actions (artifact `OmniClock-rus
 |---|---|---|
 | `core/` | Rust | Alarms and when they ring next (repeat days, snooze, skip next, daylight saving), timer, stopwatch, world clock, the saved file, importing 1.x alarms, and the dot-matrix drawing for widgets. |
 | `app/` | Rust + Slint | Every screen: Alarm, Clock, Timer, Stopwatch, alarm editor, city search, settings and the ringing screen. On Android, `src/android.rs` draws them with Slint's software renderer straight into the window and handles touch and Back; no GPU renderer is shipped, which keeps the APK about 4 MB. |
-| `android/` | Java (about 1,000 lines) | Only the things Android offers to Java alone: AlarmManager, the alarm sound and vibration, notifications, home-screen widgets and starting after a reboot. Every decision is made in Rust. |
+| `app/src/droid.rs` | Rust | Everything else on Android, through JNI: AlarmManager, the alarm sound and vibration, notifications, the home-screen widgets, the window and its bars, the text box and the sound picker. |
+| `android/` | Java (under 300 lines) | Entry points only: the Activity, the alarm Service, the broadcast receivers and the widget providers. Android starts apps through Java classes, so each of these is a few lines that hand over to `droid.rs`. |
 
-About 80% of the code is Rust (counting the Slint screens). The Java part cannot go away: Android only starts alarm receivers, services and widgets that are Java classes. It passes messages and makes no decisions of its own.
+The Java classes cannot go away entirely: Android only starts activities, services, alarm receivers and widgets that are Java classes. They hold no logic. Each calls one of five native functions in `Native.java` (`start`, `activity`, `service`, `receive`, `callback`), and Rust does the rest.
 
-The Java side and Rust talk through three native functions (`Native.call`, `Native.renderText`, `Native.renderAnalog`). Data crosses as JSON text, and Rust checks every value again before using it.
+JNI calls are not checked by the Rust compiler, so `tools/jni-check` checks every Android class, method and signature that `droid.rs` uses against the Android SDK. It runs on every build, together with a check that the library exports the five native functions.
 
 ## Safety
 
@@ -49,7 +50,7 @@ cargo test --workspace --features omniclock-app/shots
 cargo run -p omniclock-app --features shots --bin omniclock-shots -- shots   # pictures of every screen
 ```
 
-The APK is built by `.github/workflows/rust.yml`: `cargo ndk` builds `libomniclock.so` for arm64, then Gradle packs it with the Java shell and signs it with the OmniClock key. Building it needs the Android NDK (`ANDROID_NDK_HOME`) for the library and the Android SDK with JDK 17 or newer for Gradle.
+The APK is built by `.github/workflows/rust.yml`: `cargo ndk` builds `libomniclock.so` for arm64, then Gradle packs it with the Java entry classes and signs it with the OmniClock key. Building it needs the Android NDK (`ANDROID_NDK_HOME`) for the library and the Android SDK with JDK 17 or newer for Gradle.
 
 ## Credits
 
