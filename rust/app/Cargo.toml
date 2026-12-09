@@ -1,6 +1,6 @@
 [package]
 name = "omniclock-app"
-description = "OmniClock screens (Slint) and the bridge to the small Java layer on Android"
+description = "OmniClock screens (Slint) and its Android side (JNI)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -24,7 +24,8 @@ slint = { version = "=1.19.1", default-features = false, features = ["std", "com
 chrono = { version = "0.4.45", default-features = false, features = ["std", "clock"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-jni-sys = "0.4.1"
+# Android's Java API from Rust. Same version as android-activity uses.
+jni = { version = "0.22.4", default-features = false }
 png = { version = "0.18", optional = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
