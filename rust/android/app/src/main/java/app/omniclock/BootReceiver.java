@@ -8,8 +8,6 @@ import android.content.Intent;
 public final class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context ctx, Intent intent) {
-        OmniApp.init(ctx);
-        Scheduler.reschedule(ctx);
-        Widgets.updateAll(ctx);
+        Native.receive(ctx, intent, Native.BOOT);
     }
 }
