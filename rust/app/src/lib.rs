@@ -9,13 +9,16 @@ use chrono::{Datelike, Local, Timelike, Utc};
 use omniclock_core::{self as occ, api, timer, world, Alarm, Theme};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
+#[macro_use]
+mod jcall;
 #[cfg(target_os = "android")]
 mod android;
 pub mod bridge;
+pub mod droid;
 
 slint::include_modules!();
 
-/// What the platform does for the UI. On Android this calls into the Java layer.
+/// What the platform does for the UI. On Android this is `droid::JavaHost`.
 pub trait Host {
     /// Tell Android's alarm scheduler about the next thing that rings.
     fn reschedule(&self);
@@ -45,7 +48,7 @@ impl Host for NoHost {
     fn edit_text(&self, _: &str, _: &str, _: &str, _: usize, _: bool) {}
 }
 
-// Things the Java side tells the UI. They are picked up on the next UI tick.
+// Things the Android side tells the UI. They are picked up on the next UI tick.
 pub(crate) static IS24: AtomicBool = AtomicBool::new(true);
 pub(crate) static NIGHT: AtomicBool = AtomicBool::new(true);
 pub(crate) static ENV_CHANGED: AtomicBool = AtomicBool::new(true);
@@ -582,7 +585,7 @@ fn refresh(ui: &AppWindow, state: &Rc<RefCell<UiState>>, force: bool) {
     let ms = now.timestamp_millis();
     let mut s = state.borrow_mut();
 
-    // Messages from the Java side.
+    // Messages from the Android side.
     let env_changed = ENV_CHANGED.swap(false, Ordering::Relaxed);
     if env_changed || force {
         let scale = ui.window().scale_factor().max(0.5);
