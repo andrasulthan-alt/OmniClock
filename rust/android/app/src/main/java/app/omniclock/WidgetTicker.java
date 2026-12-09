@@ -8,6 +8,6 @@ import android.content.Intent;
 public final class WidgetTicker extends BroadcastReceiver {
     @Override
     public void onReceive(Context ctx, Intent intent) {
-        Widgets.updateAll(ctx);
+        Native.receive(ctx, intent, Native.WIDGETS);
     }
 }
