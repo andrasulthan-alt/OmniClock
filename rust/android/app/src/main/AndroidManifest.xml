@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  OmniClock 2. The app itself (screens, alarms, timer, stopwatch, storage, widget
-  drawing) is Rust. These Java parts only do what Android offers to Java alone:
-  waking the phone for an alarm, playing the sound, notifications and widgets.
+  OmniClock 2 is Rust: the screens, alarms, timer, stopwatch, storage, sound,
+  notifications and widgets. Android starts apps only through Java classes, so the
+  classes named here are a few lines each that hand over to Rust (rust/app/src/droid.rs).
 
   No INTERNET permission: OmniClock cannot send anything anywhere.
 -->
